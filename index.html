@@ -108,7 +108,7 @@
     <div class="glass-strong rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-xl">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-          PWA Ready
+          Firebase: quranlms-e2147
         </span>
         <div class="flex items-center gap-2">
           <button type="button" id="btnInstallLogin" onclick="installPwaApp()" class="hidden px-2.5 py-1 rounded-xl text-[11px] font-bold bg-sky-500 text-white hover:bg-sky-600 transition">
@@ -640,7 +640,7 @@
         <button onclick="closeCloudConfigModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-        Simpan URL Web App <b>Google Apps Script</b> untuk sinkronisasi Google Sheets dan URL <b>Firebase</b> untuk pemantauan real-time.
+        Firebase SDK sudah terhubung ke <b>quranlms-e2147</b>. Masukkan URL Web App <b>Google Apps Script</b> untuk sinkronisasi Google Sheets dan (opsional) URL Realtime Database jika ingin memakai REST fallback.
       </p>
       <div class="space-y-2.5 text-xs">
         <div>
@@ -648,8 +648,8 @@
           <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
         </div>
         <div>
-          <label class="block text-slate-700 dark:text-slate-300 mb-1">Firebase Database URL</label>
-          <input id="cfgFirebaseUrl" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
+          <label class="block text-slate-700 dark:text-slate-300 mb-1">Firebase Realtime Database URL (Opsional)</label>
+          <input id="cfgFirebaseUrl" type="url" placeholder="https://quranlms-e2147-default-rtdb.firebaseio.com" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
@@ -659,18 +659,82 @@
     </div>
   </div>
 
+  <!-- Firebase SDK Initialization & Realtime Sync Module -->
+  <script type="module">
+    // Import the functions you need from the SDKs you need
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+    // TODO: Add SDKs for Firebase products that you want to use
+    // https://firebase.google.com/docs/web/setup#available-libraries
+
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyA5HbhGA4plalihQDHpkqs3bdU7zjZN30o",
+      authDomain: "quranlms-e2147.firebaseapp.com",
+      projectId: "quranlms-e2147",
+      storageBucket: "quranlms-e2147.firebasestorage.app",
+      messagingSenderId: "68320511925",
+      appId: "1:68320511925:web:d186882c0e708e6065fbfc"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    window.quranFirebase = {
+      app,
+      db,
+      writePath: async (path, data) => {
+        try {
+          await set(ref(db, path), data);
+        } catch (err) {
+          console.warn("Firebase write skipped/error:", err?.message || err);
+        }
+      },
+      listenProgress: (onUpdate) => {
+        try {
+          onValue(ref(db, "quranlms/progressOrtu"), snap => {
+            if (snap.exists() && typeof onUpdate === "function") {
+              onUpdate(snap.val());
+            }
+          });
+        } catch (err) {
+          console.warn("Firebase listener skipped/error:", err?.message || err);
+        }
+      }
+    };
+
+    window.quranFirebase.listenProgress(remoteProgress => {
+      if (!window.state || !remoteProgress) return;
+      let changed = false;
+      window.state.anggota.forEach(a => {
+        const p = remoteProgress[a.id];
+        if (p) {
+          if (p.nilai_tahsin !== undefined) { a.nilaiTahsin = Number(p.nilai_tahsin); changed = true; }
+          if (p.nilai_tahfizh !== undefined) { a.nilaiTahfizh = Number(p.nilai_tahfizh); changed = true; }
+          if (p.progress_hafalan !== undefined) { a.progressHafalan = Number(p.progress_hafalan); changed = true; }
+          if (p.pin_ortu !== undefined) { a.pinOrtu = String(p.pin_ortu); changed = true; }
+          if (p.catatan !== undefined && p.catatan !== "") { a.catatan = p.catatan; changed = true; }
+        }
+      });
+      if (changed && typeof window.saveAndRenderFromFirebase === "function") {
+        window.saveAndRenderFromFirebase();
+      }
+    });
+  </script>
+
   <script>
     // ==================== STATE & INITIAL DATA ====================
-    const STORAGE_KEY = 'quranlms_light_pwa_v1';
+    const STORAGE_KEY = 'quranlms_firebase_v1';
 
     const defaultState = {
-      theme: 'light', // Default: tema terang
+      theme: 'light',
       session: null,
       loginRole: 'guru',
       activeMapel: 'ALL',
       guruTab: 'materi',
       selectedAnakId: 'a1',
-      cloudConfig: { gasUrl: '', firebaseUrl: '' },
+      cloudConfig: { gasUrl: '', firebaseUrl: 'https://quranlms-e2147-default-rtdb.firebaseio.com' },
       staffAccounts: [
         { role: 'guru', username: 'guru01', password: '123', nama: 'Ustadz Salman' },
         { role: 'admin', username: 'admin01', password: '123', nama: 'Koordinator QuranLMS' }
@@ -731,6 +795,7 @@
     };
 
     let state = loadState();
+    window.state = state;
 
     function loadState() {
       try {
@@ -744,7 +809,14 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.state = state;
     }
+
+    window.saveAndRenderFromFirebase = () => {
+      saveState();
+      if (state.session) renderAll();
+      else renderLoginScreen();
+    };
 
     // ==================== THEME (TERANG DEFAULT + GELAP) ====================
     function applyTheme() {
@@ -792,7 +864,6 @@
     }
 
     function setupPwaAndServiceWorker() {
-      // Dynamic Web App Manifest via Blob URL
       const manifestData = {
         name: 'QuranLMS — Tahsin & Tahfizh',
         short_name: 'QuranLMS',
@@ -817,7 +888,6 @@
       manifestLink.href = URL.createObjectURL(manifestBlob);
       document.head.appendChild(manifestLink);
 
-      // Register Service Worker (supports ./sw.js or inline blob fallback)
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {
           const swCode = `
@@ -1070,7 +1140,6 @@
       sel.value = presetAnakId || state.selectedAnakId || state.anggota[0].id;
       sel.disabled = !isAdmin && state.session?.role === 'ortu';
 
-      // Orang tua wajib isi PIN lama; Admin bisa langsung set PIN baru
       document.getElementById('oldPinGroup').classList.toggle('hidden', isAdmin);
       document.getElementById('oldPinInput').value = '';
       document.getElementById('newPinInput').value = '';
@@ -1439,15 +1508,10 @@
       saveState();
       renderAll();
 
-      const { gasUrl, firebaseUrl } = state.cloudConfig || {};
+      const { gasUrl } = state.cloudConfig || {};
 
-      if (firebaseUrl && firebasePath) {
-        const cleanBase = firebaseUrl.replace(/\/+$/, '');
-        fetch(`${cleanBase}/${firebasePath}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
+      if (firebasePath && window.quranFirebase?.writePath) {
+        window.quranFirebase.writePath(firebasePath, payload);
       }
 
       if (gasUrl) {
@@ -1650,6 +1714,8 @@
         judul: u.judul,
         jenis: 'Ujian Teori',
         nilai: skor,
+        nilai_tahsin: anggota.nilaiTahsin,
+        nilai_tahfizh: anggota.nilaiTahfizh,
         progress_hafalan: anggota.progressHafalan,
         catatan: nilaiBaru.catatan
       }, `quranlms/progressOrtu/${anggota.id}`);
@@ -1694,8 +1760,10 @@
         judul: nItem.judul,
         jenis: 'Praktik',
         nilai: nilaiAkhir,
+        nilai_tahsin: anggota.nilaiTahsin,
+        nilai_tahfizh: anggota.nilaiTahfizh,
         progress_hafalan: anggota.progressHafalan,
-        catatan
+        catatan: anggota.catatan
       }, `quranlms/progressOrtu/${anggotaId}`);
       showToast(`Nilai setoran (${nilaiAkhir}) berhasil disimpan!`);
     });
