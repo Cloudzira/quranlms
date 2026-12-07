@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#070b14" />
-  <title>Qur'anLMS — Tahsin & Tahfizh Studio</title>
+  <title>QuranLMS — Tahsin &amp; Tahfizh Studio</title>
 
   <!-- Fonts: Inter + Arabic Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS, Icons & SheetJS for Excel Export -->
+  <!-- Tailwind CSS, FontAwesome, Lucide & SheetJS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -59,10 +59,10 @@
     }
 
     .glass-strong {
-      background: rgba(11, 18, 33, 0.88);
+      background: rgba(11, 18, 33, 0.9);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(34, 211, 238, 0.2);
+      border: 1px solid rgba(34, 211, 238, 0.22);
     }
 
     .arabic-box {
@@ -71,7 +71,6 @@
       line-height: 2.15;
     }
 
-    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #070b14; }
     ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
@@ -80,381 +79,478 @@
 </head>
 <body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 
-  <!-- Top Navbar -->
-  <header class="sticky top-0 z-40 glass-strong border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-emerald-400 to-purple-500 p-[1.5px] shadow-lg shadow-cyan-500/20">
-          <div class="w-full h-full rounded-[10px] bg-slate-950 flex items-center justify-center text-cyan-300">
-            <i class="fa-solid fa-book-quran text-lg"></i>
-          </div>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-cyan-300 via-emerald-300 to-purple-300 bg-clip-text text-transparent">
-              Qur'anLMS Studio
-            </h1>
-            <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
-              Tahsin &amp; Tahfizh
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-400">Prototipe LMS Al-Qur'an • Siap GAS + Sheets + Firebase</p>
-        </div>
-      </div>
-
-      <!-- Role Switcher + Cloud Status -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <div class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800" id="roleSwitcher">
-          <button data-role="guru" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-chalkboard-user"></i><span>Guru</span>
-          </button>
-          <button data-role="siswa" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-user-graduate"></i><span>Anggota</span>
-          </button>
-          <button data-role="ortu" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-heart"></i><span>Orang Tua</span>
-          </button>
-          <button data-role="admin" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-shield-halved"></i><span>Admin</span>
-          </button>
-        </div>
-
-        <button onclick="openCloudConfigModal()" class="px-3 py-2 rounded-xl text-xs font-semibold glass hover:border-cyan-400/50 text-cyan-300 transition flex items-center gap-1.5" title="Konfigurasi GAS, Sheets & Firebase">
-          <i class="fa-solid fa-cloud-bolt text-emerald-400"></i>
-          <span class="hidden sm:inline">Cloud Sync</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm glass-strong border border-cyan-400/40 px-4 py-3 rounded-2xl shadow-2xl items-center gap-3">
     <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
     <p id="toastMessage" class="text-xs sm:text-sm text-slate-100 font-medium"></p>
   </div>
 
-  <!-- Main Container -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-
-    <!-- Top Summary Strip -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="kpiStrip"></section>
-
-    <!-- Mapel Filter & Active Role Banner -->
-    <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div id="roleBadgeIcon" class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 text-lg">
-          <i class="fa-solid fa-chalkboard-user"></i>
+  <!-- ==================== LOGIN GATE SCREEN ==================== -->
+  <section id="loginScreen" class="min-h-screen flex items-center justify-center px-4 py-8">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-2xl">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-cyan-400 via-emerald-400 to-purple-500 p-[1.5px] shadow-lg shadow-cyan-500/20">
+          <div class="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center text-cyan-300 text-2xl">
+            <i class="fa-solid fa-book-quran"></i>
+          </div>
         </div>
-        <div>
-          <h2 id="activeRoleTitle" class="font-bold text-sm sm:text-base text-white">Mode Guru Pengampu</h2>
-          <p id="activeRoleDesc" class="text-xs text-slate-400">Kelola materi YouTube &amp; modul teks, jawab pertanyaan anggota, nilai ujian/setoran, dan export laporan semester.</p>
+        <h1 class="font-extrabold text-2xl tracking-tight bg-gradient-to-r from-cyan-300 via-emerald-300 to-purple-300 bg-clip-text text-transparent">
+          QuranLMS
+        </h1>
+        <p class="text-xs text-slate-400">Sistem Pembelajaran &amp; Pemantauan Tahsin dan Tahfizh</p>
+      </div>
+
+      <!-- Role Selector -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-2">Pilih Peran Masuk</label>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="loginRoleGrid">
+          <button type="button" data-lrole="guru" class="lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1">
+            <i class="fa-solid fa-chalkboard-user"></i><span>Guru</span>
+          </button>
+          <button type="button" data-lrole="siswa" class="lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1">
+            <i class="fa-solid fa-user-graduate"></i><span>Anggota</span>
+          </button>
+          <button type="button" data-lrole="ortu" class="lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1">
+            <i class="fa-solid fa-heart"></i><span>Orang Tua</span>
+          </button>
+          <button type="button" data-lrole="admin" class="lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1">
+            <i class="fa-solid fa-shield-halved"></i><span>Admin</span>
+          </button>
         </div>
       </div>
 
-      <!-- Mapel Filter -->
-      <div class="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 self-start sm:self-auto">
-        <button data-mapel="ALL" class="mapel-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Semua</button>
-        <button data-mapel="Tahsin" class="mapel-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Tahsin</button>
-        <button data-mapel="Tahfizh" class="mapel-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Tahfizh</button>
+      <!-- Login Form -->
+      <form id="loginForm" class="space-y-3.5">
+        <!-- Form khusus Guru / Anggota / Admin -->
+        <div id="standardLoginFields" class="space-y-3">
+          <div>
+            <label id="loginIdLabel" class="block text-xs text-slate-300 mb-1">ID / Username / NIS</label>
+            <input id="loginUsername" type="text" placeholder="Contoh: guru01" class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Kode Akses / Password</label>
+            <input id="loginPassword" type="password" placeholder="Masukkan kode akses" class="w-full bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none" />
+          </div>
+        </div>
+
+        <!-- Form khusus Orang Tua: Pilih Ananda + PIN Orang Tua -->
+        <div id="ortuLoginFields" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Pilih Ananda / ID Anggota</label>
+            <select id="ortuLoginAnak" class="w-full bg-slate-900/90 border border-pink-400/40 focus:border-pink-400 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"></select>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs text-slate-300">PIN Khusus Orang Tua (4–6 Digit)</label>
+              <span class="text-[11px] text-pink-300" id="ortuPinHint">PIN demo: 1122</span>
+            </div>
+            <input id="ortuLoginPin" type="password" inputmode="numeric" maxlength="6" placeholder="Masukkan PIN Orang Tua" class="w-full bg-slate-900/90 border border-slate-700 focus:border-pink-400 rounded-xl px-3.5 py-2.5 text-sm tracking-widest text-white outline-none" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-emerald-500 to-purple-500 hover:brightness-110 text-slate-950 font-extrabold text-xs shadow-lg shadow-cyan-500/20 transition">
+          <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Masuk ke QuranLMS
+        </button>
+      </form>
+
+      <!-- Quick Demo Login -->
+      <div class="pt-3 border-t border-slate-800/80 space-y-2">
+        <p class="text-[11px] text-slate-400 text-center">Uji Coba Cepat (Demo)</p>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <button type="button" onclick="quickDemoLogin('guru')" class="py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-cyan-300 font-semibold transition">
+            Demo Guru
+          </button>
+          <button type="button" onclick="quickDemoLogin('siswa')" class="py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-emerald-300 font-semibold transition">
+            Demo Anggota
+          </button>
+          <button type="button" onclick="quickDemoLogin('ortu')" class="py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-pink-300 font-semibold transition">
+            Demo Ortu (PIN 1122)
+          </button>
+          <button type="button" onclick="quickDemoLogin('admin')" class="py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-purple-300 font-semibold transition">
+            Demo Admin
+          </button>
+        </div>
       </div>
+
+      <p class="text-center text-[11px] text-slate-500">Crafted with ♥ by Kurniapedia 2026</p>
     </div>
+  </section>
 
-    <!-- ==================== VIEW 1: GURU ==================== -->
-    <section id="view-guru" class="role-view space-y-6">
-      <!-- Sub-tabs Guru -->
-      <div class="flex flex-wrap gap-2">
-        <button onclick="switchGuruTab('materi')" data-gtab="materi" class="gtab-btn px-4 py-2 rounded-xl text-xs font-bold border transition">
-          <i class="fa-solid fa-video mr-1.5"></i>Materi &amp; Tanya Jawab
-        </button>
-        <button onclick="switchGuruTab('penilaian')" data-gtab="penilaian" class="gtab-btn px-4 py-2 rounded-xl text-xs font-bold border transition">
-          <i class="fa-solid fa-pen-to-square mr-1.5"></i>Buat Ujian &amp; Nilai Setoran
-        </button>
-        <button onclick="switchGuruTab('rekap')" data-gtab="rekap" class="gtab-btn px-4 py-2 rounded-xl text-xs font-bold border transition">
-          <i class="fa-solid fa-file-excel mr-1.5"></i>Rekap &amp; Export Semester
-        </button>
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="hidden">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-40 glass-strong border-b border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-emerald-400 to-purple-500 p-[1.5px] shadow-lg shadow-cyan-500/20">
+            <div class="w-full h-full rounded-[10px] bg-slate-950 flex items-center justify-center text-cyan-300">
+              <i class="fa-solid fa-book-quran text-lg"></i>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-cyan-300 via-emerald-300 to-purple-300 bg-clip-text text-transparent">
+                QuranLMS
+              </h1>
+              <span id="sessionUserBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                Guru
+              </span>
+            </div>
+            <p id="sessionSubInfo" class="text-[11px] text-slate-400">Tahsin &amp; Tahfizh • Terautentikasi</p>
+          </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="syncFromGas()" class="px-3 py-2 rounded-xl text-xs font-semibold glass hover:border-emerald-400/50 text-emerald-300 transition flex items-center gap-1.5" title="Sinkronisasi data dari Google Sheets">
+            <i class="fa-solid fa-rotate"></i>
+            <span class="hidden sm:inline">Sync Sheets</span>
+          </button>
+
+          <button onclick="openCloudConfigModal()" class="px-3 py-2 rounded-xl text-xs font-semibold glass hover:border-cyan-400/50 text-cyan-300 transition flex items-center gap-1.5" title="Konfigurasi GAS, Sheets & Firebase">
+            <i class="fa-solid fa-cloud-bolt text-cyan-400"></i>
+            <span class="hidden sm:inline">Cloud Sync</span>
+          </button>
+
+          <button onclick="logoutSession()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Keluar</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- Top KPI Strip -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="kpiStrip"></section>
+
+      <!-- Active Role Banner & Mapel Filter -->
+      <div class="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="roleBadgeIcon" class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 text-lg">
+            <i class="fa-solid fa-chalkboard-user"></i>
+          </div>
+          <div>
+            <h2 id="activeRoleTitle" class="font-bold text-sm sm:text-base text-white">Mode Guru Pengampu</h2>
+            <p id="activeRoleDesc" class="text-xs text-slate-400">Kelola materi YouTube &amp; modul teks, jawab pertanyaan anggota, nilai ujian/setoran, dan export laporan semester.</p>
+          </div>
+        </div>
+
+        <!-- Mapel Filter -->
+        <div class="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 self-start sm:self-auto">
+          <button data-mapel="ALL" class="mapel-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Semua</button>
+          <button data-mapel="Tahsin" class="mapel-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Tahsin</button>
+          <button data-mapel="Tahfizh" class="mapel-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Tahfizh</button>
+        </div>
       </div>
 
-      <!-- Guru Tab 1: Materi & Q&A -->
-      <div id="gtab-materi" class="gtab-panel grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Form Tambah Materi -->
-        <div class="lg:col-span-5 glass rounded-2xl p-5 space-y-4 h-fit">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-base text-cyan-300 flex items-center gap-2">
-              <i class="fa-solid fa-plus-circle"></i> Upload Materi Pelajaran
-            </h3>
-            <span class="text-[11px] text-slate-400">Auto-Embed YT</span>
+      <!-- ==================== VIEW 1: GURU ==================== -->
+      <section id="view-guru" class="role-view space-y-6">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchGuruTab('materi')" data-gtab="materi" class="gtab-btn px-4 py-2 rounded-xl text-xs font-bold border transition">
+            <i class="fa-solid fa-video mr-1.5"></i>Materi &amp; Tanya Jawab
+          </button>
+          <button onclick="switchGuruTab('penilaian')" data-gtab="penilaian" class="gtab-btn px-4 py-2 rounded-xl text-xs font-bold border transition">
+            <i class="fa-solid fa-pen-to-square mr-1.5"></i>Buat Ujian &amp; Nilai Setoran
+          </button>
+          <button onclick="switchGuruTab('rekap')" data-gtab="rekap" class="gtab-btn px-4 py-2 rounded-xl text-xs font-bold border transition">
+            <i class="fa-solid fa-file-excel mr-1.5"></i>Rekap &amp; Export Semester
+          </button>
+        </div>
+
+        <!-- Guru Tab 1: Materi & Q&A -->
+        <div id="gtab-materi" class="gtab-panel grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 glass rounded-2xl p-5 space-y-4 h-fit">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-base text-cyan-300 flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle"></i> Upload Materi Pelajaran
+              </h3>
+              <span class="text-[11px] text-slate-400">Auto-Embed YT</span>
+            </div>
+
+            <form id="formMateri" class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Mata Pelajaran</label>
+                  <select id="matMapel" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none">
+                    <option value="Tahsin">Tahsin</option>
+                    <option value="Tahfizh">Tahfizh</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Halaqah / Kelas</label>
+                  <input id="matKelas" type="text" value="Halaqah A-1" required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Judul Materi</label>
+                <input id="matJudul" type="text" placeholder="Contoh: Hukum Nun Mati - Idgham Bighunnah" required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Link Video YouTube (Opsional)</label>
+                <input id="matYoutube" type="url" placeholder="https://youtu.be/... atau https://youtube.com/watch?v=..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Contoh Lafaz / Ayat Arab (Opsional)</label>
+                <input id="matArab" type="text" placeholder="مِنْ يَعْمَلْ • عَمَّ يَتَسَاءَلُونَ" class="arabic-box w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-lg text-emerald-300 focus:border-emerald-400 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Materi Teks / Modul Ringkas</label>
+                <textarea id="matTeks" rows="4" placeholder="Tuliskan poin penjelasan tajwid, adab hafalan, atau panduan latihan..." required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none"></textarea>
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:brightness-110 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/20 transition">
+                <i class="fa-solid fa-paper-plane mr-1.5"></i> Publikasikan Materi
+              </button>
+            </form>
           </div>
 
-          <form id="formMateri" class="space-y-3">
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Mata Pelajaran</label>
-                <select id="matMapel" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none">
-                  <option value="Tahsin">Tahsin</option>
-                  <option value="Tahfizh">Tahfizh</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Halaqah / Kelas</label>
-                <input id="matKelas" type="text" value="Halaqah A-1" required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none" />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Judul Materi</label>
-              <input id="matJudul" type="text" placeholder="Contoh: Hukum Nun Mati - Idgham Bighunnah" required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Link Video YouTube (Opsional)</label>
-              <input id="matYoutube" type="url" placeholder="https://youtu.be/... atau https://youtube.com/watch?v=..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Contoh Lafaz / Ayat Arab (Opsional)</label>
-              <input id="matArab" type="text" placeholder="مِنْ يَعْمَلْ • عَمَّ يَتَسَاءَلُونَ" class="arabic-box w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-lg text-emerald-300 focus:border-emerald-400 outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Materi Teks / Modul Ringkas</label>
-              <textarea id="matTeks" rows="4" placeholder="Tuliskan poin penjelasan tajwid, adab hafalan, atau panduan latihan..." required class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 outline-none"></textarea>
-            </div>
-
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:brightness-110 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/20 transition">
-              <i class="fa-solid fa-paper-plane mr-1.5"></i> Publikasikan Materi
-            </button>
-          </form>
+          <div class="lg:col-span-7 space-y-4" id="guruMateriList"></div>
         </div>
 
-        <!-- Daftar Materi & Q&A Guru -->
-        <div class="lg:col-span-7 space-y-4" id="guruMateriList"></div>
-      </div>
-
-      <!-- Guru Tab 2: Buat Ujian & Nilai Setoran -->
-      <div id="gtab-penilaian" class="gtab-panel hidden grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Buat Ujian Teori -->
-        <div class="glass rounded-2xl p-5 space-y-4">
-          <h3 class="font-bold text-base text-purple-300 flex items-center gap-2">
-            <i class="fa-solid fa-file-circle-plus"></i> Buat Soal Ujian Teori Baru
-          </h3>
-          <form id="formBuatUjian" class="space-y-3">
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Mapel</label>
-                <select id="ujianMapel" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                  <option value="Tahsin">Tahsin</option>
-                  <option value="Tahfizh">Tahfizh</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Judul Ujian</label>
-                <input id="ujianJudul" type="text" placeholder="Evaluasi Tajwid Bab 1" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Pertanyaan Soal</label>
-              <input id="ujianSoal" type="text" placeholder="Contoh: Huruf idgham bighunnah yang terkumpul dalam 'yanmu' berjumlah..." required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <input id="opsiA" type="text" placeholder="Opsi A" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              <input id="opsiB" type="text" placeholder="Opsi B" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              <input id="opsiC" type="text" placeholder="Opsi C" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              <input id="opsiD" type="text" placeholder="Opsi D" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            </div>
-
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Kunci Jawaban Benar</label>
-              <select id="kunciBenar" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                <option value="0">Opsi A</option>
-                <option value="1">Opsi B</option>
-                <option value="2">Opsi C</option>
-                <option value="3">Opsi D</option>
-              </select>
-            </div>
-
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 hover:brightness-110 text-white font-bold text-xs transition">
-              <i class="fa-solid fa-check mr-1.5"></i> Simpan Ujian
-            </button>
-          </form>
-        </div>
-
-        <!-- Input Penilaian Praktik / Setoran -->
-        <div class="glass rounded-2xl p-5 space-y-4">
-          <h3 class="font-bold text-base text-emerald-300 flex items-center gap-2">
-            <i class="fa-solid fa-microphone-lines"></i> Input Nilai Setoran / Praktik
-          </h3>
-          <form id="formSetoran" class="space-y-3">
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Pilih Anggota</label>
-                <select id="setoranAnggota" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
-              </div>
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Mapel</label>
-                <select id="setoranMapel" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                  <option value="Tahfizh">Tahfizh</option>
-                  <option value="Tahsin">Tahsin</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Surat / Ayat / Bab</label>
-                <input id="setoranMateri" type="text" placeholder="QS. An-Naba: 1-20 / Makhraj" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Capaian Hafalan (%)</label>
-                <input id="setoranProgress" type="number" min="0" max="100" value="75" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Nilai Tajwid &amp; Makhraj (0-100)</label>
-                <input id="nilaiTajwid" type="number" min="0" max="100" value="88" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-300 mb-1">Nilai Kelancaran / Tartil (0-100)</label>
-                <input id="nilaiLancaran" type="number" min="0" max="100" value="92" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Catatan Evaluasi Ustadz/Guru</label>
-              <input id="catatanSetoran" type="text" placeholder="Contoh: Ghunnah sudah bagus, perhatikan mad wajib muttashil." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            </div>
-
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-bold text-xs transition">
-              <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Nilai Setoran
-            </button>
-          </form>
-        </div>
-      </div>
-
-      <!-- Guru Tab 3: Rekap & Export Semester -->
-      <div id="gtab-rekap" class="gtab-panel hidden glass rounded-2xl p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 class="font-bold text-base text-amber-300 flex items-center gap-2">
-              <i class="fa-solid fa-graduation-cap"></i> Rekap Nilai &amp; Capaian Semester
+        <!-- Guru Tab 2: Buat Ujian & Nilai Setoran -->
+        <div id="gtab-penilaian" class="gtab-panel hidden grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass rounded-2xl p-5 space-y-4">
+            <h3 class="font-bold text-base text-purple-300 flex items-center gap-2">
+              <i class="fa-solid fa-file-circle-plus"></i> Buat Soal Ujian Teori Baru
             </h3>
-            <p class="text-xs text-slate-400">Gabungan nilai ujian teori, setoran praktik, dan progress hafalan per anggota.</p>
+            <form id="formBuatUjian" class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Mapel</label>
+                  <select id="ujianMapel" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <option value="Tahsin">Tahsin</option>
+                    <option value="Tahfizh">Tahfizh</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Judul Ujian</label>
+                  <input id="ujianJudul" type="text" placeholder="Evaluasi Tajwid Bab 1" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Pertanyaan Soal</label>
+                <input id="ujianSoal" type="text" placeholder="Contoh: Huruf idgham bighunnah yang terkumpul dalam 'yanmu' berjumlah..." required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <input id="opsiA" type="text" placeholder="Opsi A" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="opsiB" type="text" placeholder="Opsi B" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="opsiC" type="text" placeholder="Opsi C" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="opsiD" type="text" placeholder="Opsi D" required class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Kunci Jawaban Benar</label>
+                <select id="kunciBenar" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                  <option value="0">Opsi A</option>
+                  <option value="1">Opsi B</option>
+                  <option value="2">Opsi C</option>
+                  <option value="3">Opsi D</option>
+                </select>
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 hover:brightness-110 text-white font-bold text-xs transition">
+                <i class="fa-solid fa-check mr-1.5"></i> Simpan Ujian
+              </button>
+            </form>
+          </div>
+
+          <div class="glass rounded-2xl p-5 space-y-4">
+            <h3 class="font-bold text-base text-emerald-300 flex items-center gap-2">
+              <i class="fa-solid fa-microphone-lines"></i> Input Nilai Setoran / Praktik
+            </h3>
+            <form id="formSetoran" class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Pilih Anggota</label>
+                  <select id="setoranAnggota" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Mapel</label>
+                  <select id="setoranMapel" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <option value="Tahfizh">Tahfizh</option>
+                    <option value="Tahsin">Tahsin</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Surat / Ayat / Bab</label>
+                  <input id="setoranMateri" type="text" placeholder="QS. An-Naba: 1-20 / Makhraj" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Capaian Hafalan (%)</label>
+                  <input id="setoranProgress" type="number" min="0" max="100" value="75" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Nilai Tajwid &amp; Makhraj (0-100)</label>
+                  <input id="nilaiTajwid" type="number" min="0" max="100" value="88" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Nilai Kelancaran / Tartil (0-100)</label>
+                  <input id="nilaiLancaran" type="number" min="0" max="100" value="92" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Catatan Evaluasi Guru</label>
+                <input id="catatanSetoran" type="text" placeholder="Contoh: Ghunnah sudah bagus, perhatikan mad wajib muttashil." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-bold text-xs transition">
+                <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Nilai Setoran
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Guru Tab 3: Rekap & Export Semester -->
+        <div id="gtab-rekap" class="gtab-panel hidden glass rounded-2xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-base text-amber-300 flex items-center gap-2">
+                <i class="fa-solid fa-graduation-cap"></i> Rekap Nilai &amp; Capaian Semester
+              </h3>
+              <p class="text-xs text-slate-400">Gabungan nilai ujian teori, setoran praktik, dan progress hafalan per anggota.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportSemesterExcel()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-lg shadow-emerald-500/20">
+                <i class="fa-solid fa-file-excel"></i> Export Excel (.xlsx)
+              </button>
+              <button onclick="window.print()" class="px-4 py-2 rounded-xl glass hover:border-cyan-400/50 text-slate-200 font-semibold text-xs flex items-center gap-2 transition">
+                <i class="fa-solid fa-print"></i> Cetak / PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                  <th class="py-3 px-3">Anggota</th>
+                  <th class="py-3 px-3">Halaqah</th>
+                  <th class="py-3 px-3">Nilai Tahsin</th>
+                  <th class="py-3 px-3">Nilai Tahfizh</th>
+                  <th class="py-3 px-3">Progress Hafalan</th>
+                  <th class="py-3 px-3">Predikat</th>
+                  <th class="py-3 px-3">Catatan Akhir</th>
+                </tr>
+              </thead>
+              <tbody id="rekapTableBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: ANGGOTA / SISWA ==================== -->
+      <section id="view-siswa" class="role-view hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-base text-cyan-300"><i class="fa-solid fa-book-open-reader mr-2"></i>Materi Pelajaran &amp; Tanya Jawab</h3>
+              <span class="text-xs text-slate-400" id="siswaActiveName">Anggota</span>
+            </div>
+            <div id="siswaMateriList" class="space-y-4"></div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-5">
+            <div class="glass rounded-2xl p-5 space-y-4">
+              <h3 class="font-bold text-base text-purple-300"><i class="fa-solid fa-clipboard-question mr-2"></i>Ujian Teori Aktif</h3>
+              <div id="siswaUjianContainer" class="space-y-4"></div>
+            </div>
+
+            <div class="glass rounded-2xl p-5 space-y-3">
+              <h3 class="font-bold text-base text-emerald-300"><i class="fa-solid fa-award mr-2"></i>Riwayat Nilai &amp; Setoran Saya</h3>
+              <div id="siswaNilaiList" class="space-y-2.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: ORANG TUA ==================== -->
+      <section id="view-ortu" class="role-view hidden space-y-6">
+        <div class="glass rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-pink-300 font-semibold">Portal Pemantauan Orang Tua (Terverifikasi PIN)</span>
+            <h3 class="font-bold text-lg text-white mt-0.5">Pantau Perkembangan Tahsin &amp; Tahfizh Ananda</h3>
+            <p class="text-xs text-slate-400">Akses real-time capaian hafalan, nilai ujian &amp; setoran, serta catatan pembimbing.</p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="exportSemesterExcel()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-lg shadow-emerald-500/20">
-              <i class="fa-solid fa-file-excel"></i> Export Excel (.xlsx)
-            </button>
-            <button onclick="window.print()" class="px-4 py-2 rounded-xl glass hover:border-cyan-400/50 text-slate-200 font-semibold text-xs flex items-center gap-2 transition">
-              <i class="fa-solid fa-print"></i> Cetak / PDF
-            </button>
+            <label class="text-xs text-slate-300">Ananda:</label>
+            <select id="ortuSelectAnak" onchange="switchOrtuAnak(this.value)" class="bg-slate-900 border border-pink-400/40 rounded-xl px-3 py-2 text-xs text-white font-semibold"></select>
           </div>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
-                <th class="py-3 px-3">Anggota</th>
-                <th class="py-3 px-3">Halaqah</th>
-                <th class="py-3 px-3">Nilai Tahsin</th>
-                <th class="py-3 px-3">Nilai Tahfizh</th>
-                <th class="py-3 px-3">Progress Hafalan</th>
-                <th class="py-3 px-3">Predikat</th>
-                <th class="py-3 px-3">Catatan Akhir</th>
-              </tr>
-            </thead>
-            <tbody id="rekapTableBody" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+        <div id="ortuDashboardContent" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
+      </section>
 
-    <!-- ==================== VIEW 2: ANGGOTA / SISWA ==================== -->
-    <section id="view-siswa" class="role-view hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Materi & Tanya Jawab -->
-        <div class="lg:col-span-7 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-base text-cyan-300"><i class="fa-solid fa-book-open-reader mr-2"></i>Materi Pelajaran &amp; Tanya Jawab</h3>
-            <span class="text-xs text-slate-400" id="siswaActiveName">Anggota: Aisyah Humaira</span>
-          </div>
-          <div id="siswaMateriList" class="space-y-4"></div>
-        </div>
-
-        <!-- Ujian Teori & Riwayat Nilai -->
-        <div class="lg:col-span-5 space-y-5">
-          <div class="glass rounded-2xl p-5 space-y-4">
-            <h3 class="font-bold text-base text-purple-300"><i class="fa-solid fa-clipboard-question mr-2"></i>Ujian Teori Aktif</h3>
-            <div id="siswaUjianContainer" class="space-y-4"></div>
-          </div>
-
-          <div class="glass rounded-2xl p-5 space-y-3">
-            <h3 class="font-bold text-base text-emerald-300"><i class="fa-solid fa-award mr-2"></i>Riwayat Nilai &amp; Setoran Saya</h3>
-            <div id="siswaNilaiList" class="space-y-2.5 text-xs"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 3: ORANG TUA ==================== -->
-    <section id="view-ortu" class="role-view hidden space-y-6">
-      <div class="glass rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span class="text-[11px] uppercase tracking-wider text-pink-300 font-semibold">Portal Pemantauan Orang Tua</span>
-          <h3 class="font-bold text-lg text-white mt-0.5">Pantau Perkembangan Tahsin &amp; Tahfizh Ananda</h3>
-          <p class="text-xs text-slate-400">Akses real-time capaian hafalan, nilai ujian/setoran, dan catatan pembimbing.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <label class="text-xs text-slate-300">Pilih Ananda:</label>
-          <select id="ortuSelectAnak" onchange="renderAll()" class="bg-slate-900 border border-pink-400/40 rounded-xl px-3 py-2 text-xs text-white font-semibold"></select>
-        </div>
-      </div>
-
-      <div id="ortuDashboardContent" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
-    </section>
-
-    <!-- ==================== VIEW 4: ADMIN ==================== -->
-    <section id="view-admin" class="role-view hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-5 glass rounded-2xl p-5 space-y-4 h-fit">
-          <h3 class="font-bold text-base text-cyan-300"><i class="fa-solid fa-user-plus mr-2"></i>Tambah Anggota &amp; Target Hafalan</h3>
-          <form id="formTambahAnggota" class="space-y-3">
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Nama Lengkap Anggota</label>
-              <input id="admNama" type="text" placeholder="Contoh: Zaki Mubarak" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
+      <!-- ==================== VIEW 4: ADMIN ==================== -->
+      <section id="view-admin" class="role-view hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 glass rounded-2xl p-5 space-y-4 h-fit">
+            <h3 class="font-bold text-base text-cyan-300"><i class="fa-solid fa-user-plus mr-2"></i>Tambah Anggota &amp; PIN Orang Tua</h3>
+            <form id="formTambahAnggota" class="space-y-3">
               <div>
-                <label class="block text-xs text-slate-300 mb-1">Halaqah</label>
-                <input id="admKelas" type="text" value="Halaqah A-1" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <label class="block text-xs text-slate-300 mb-1">Nama Lengkap Anggota</label>
+                <input id="admNama" type="text" placeholder="Contoh: Zaki Mubarak" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">NIS / ID Anggota</label>
+                  <input id="admNis" type="text" placeholder="ANG-004" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Halaqah</label>
+                  <input id="admKelas" type="text" value="Halaqah A-1" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
               </div>
               <div>
                 <label class="block text-xs text-slate-300 mb-1">Target Juz / Surat</label>
                 <input id="admTarget" type="text" value="Juz 30 (An-Naba - An-Nas)" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
               </div>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Nama Orang Tua / Wali</label>
-              <input id="admOrtu" type="text" placeholder="Contoh: Ibu Rahmawati" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            </div>
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-500 text-white font-bold text-xs">
-              <i class="fa-solid fa-plus mr-1.5"></i> Daftarkan Anggota
-            </button>
-          </form>
-        </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">Nama Orang Tua / Wali</label>
+                  <input id="admOrtu" type="text" placeholder="Contoh: Ibu Rahmawati" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-300 mb-1">PIN Orang Tua (4-6 Digit)</label>
+                  <input id="admPinOrtu" type="text" inputmode="numeric" maxlength="6" value="2468" required class="w-full bg-slate-900 border border-pink-400/40 rounded-xl px-3 py-2 text-xs text-pink-200 font-bold" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-500 text-white font-bold text-xs">
+                <i class="fa-solid fa-plus mr-1.5"></i> Daftarkan Anggota &amp; PIN Ortu
+              </button>
+            </form>
+          </div>
 
-        <div class="lg:col-span-7 glass rounded-2xl p-5 space-y-3">
-          <h3 class="font-bold text-base text-purple-300"><i class="fa-solid fa-users mr-2"></i>Daftar Anggota &amp; Orang Tua Terhubung</h3>
-          <div id="adminAnggotaList" class="space-y-2.5 text-xs"></div>
+          <div class="lg:col-span-7 glass rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-base text-purple-300"><i class="fa-solid fa-users mr-2"></i>Daftar Anggota, Wali &amp; PIN Akses</h3>
+            <div id="adminAnggotaList" class="space-y-2.5 text-xs"></div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-  </main>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-400 border-t border-slate-800/70 mt-10">
+      Crafted with ♥ by Kurniapedia 2026
+    </footer>
+  </div>
 
   <!-- Modal Konfigurasi GAS + Google Sheets + Firebase -->
   <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm items-center justify-center p-4">
@@ -466,7 +562,7 @@
         <button onclick="closeCloudConfigModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <p class="text-xs text-slate-300 leading-relaxed">
-        Simpan endpoint <b>Google Apps Script (Web App URL)</b> untuk sinkronisasi tabel Google Sheets, dan <b>Firebase Config</b> untuk autentikasi/realtime listener. Saat ini mode lokal aktif agar bisa langsung diuji.
+        Simpan URL Web App <b>Google Apps Script</b> untuk sinkronisasi Google Sheets dan URL <b>Firebase</b> untuk pemantauan real-time.
       </p>
       <div class="space-y-2.5 text-xs">
         <div>
@@ -474,7 +570,7 @@
           <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
         </div>
         <div>
-          <label class="block text-slate-300 mb-1">Firebase Database / Project URL</label>
+          <label class="block text-slate-300 mb-1">Firebase Database URL</label>
           <input id="cfgFirebaseUrl" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
         </div>
       </div>
@@ -485,25 +581,25 @@
     </div>
   </div>
 
-  <!-- Footer -->
-  <footer class="max-w-7xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-400 border-t border-slate-800/70 mt-10">
-    Crafted with ♥ by Kurniapedia 2026
-  </footer>
-
   <script>
     // ==================== STATE & INITIAL DATA ====================
-    const STORAGE_KEY = 'quran_lms_prototype_v1';
+    const STORAGE_KEY = 'quranlms_full_v1';
 
     const defaultState = {
-      activeRole: 'guru',
+      session: null, // { role, username, label, anggotaId }
+      loginRole: 'guru',
       activeMapel: 'ALL',
       guruTab: 'materi',
       selectedAnakId: 'a1',
       cloudConfig: { gasUrl: '', firebaseUrl: '' },
+      staffAccounts: [
+        { role: 'guru', username: 'guru01', password: '123', nama: 'Ustadz Salman' },
+        { role: 'admin', username: 'admin01', password: '123', nama: 'Koordinator QuranLMS' }
+      ],
       anggota: [
-        { id: 'a1', nama: 'Aisyah Humaira', kelas: 'Halaqah A-1', targetHafalan: 'Juz 30 (An-Naba - An-Nas)', progressHafalan: 82, ortu: 'Bapak Hendra', nilaiTahsin: 90, nilaiTahfizh: 88, catatan: 'Bacaan tartil dan istiqamah muraja\'ah harian.' },
-        { id: 'a2', nama: 'Muhammad Faris', kelas: 'Halaqah A-1', targetHafalan: 'Juz 30 (An-Naba - An-Nas)', progressHafalan: 65, ortu: 'Ibu Nabila', nilaiTahsin: 84, nilaiTahfizh: 82, catatan: 'Perlu memperbanyak ulangan pada surat Al-Mursalat.' },
-        { id: 'a3', nama: 'Salma Azzahra', kelas: 'Halaqah B-2', targetHafalan: 'Juz 30 + Al-Mulk', progressHafalan: 94, ortu: 'Bapak Lukman', nilaiTahsin: 95, nilaiTahfizh: 93, catatan: 'Sangat baik dalam makhraj huruf dan kelancaran hafalan.' }
+        { id: 'a1', nis: 'ANG-001', password: '123', nama: 'Aisyah Humaira', kelas: 'Halaqah A-1', targetHafalan: 'Juz 30 (An-Naba - An-Nas)', progressHafalan: 82, ortu: 'Bapak Hendra', pinOrtu: '1122', nilaiTahsin: 90, nilaiTahfizh: 88, catatan: 'Bacaan tartil dan istiqamah muraja\'ah harian.' },
+        { id: 'a2', nis: 'ANG-002', password: '123', nama: 'Muhammad Faris', kelas: 'Halaqah A-1', targetHafalan: 'Juz 30 (An-Naba - An-Nas)', progressHafalan: 65, ortu: 'Ibu Nabila', pinOrtu: '3344', nilaiTahsin: 84, nilaiTahfizh: 82, catatan: 'Perlu memperbanyak ulangan pada surat Al-Mursalat.' },
+        { id: 'a3', nis: 'ANG-003', password: '123', nama: 'Salma Azzahra', kelas: 'Halaqah B-2', targetHafalan: 'Juz 30 + Al-Mulk', progressHafalan: 94, ortu: 'Bapak Lukman', pinOrtu: '5566', nilaiTahsin: 95, nilaiTahfizh: 93, catatan: 'Sangat baik dalam makhraj huruf dan kelancaran hafalan.' }
       ],
       materi: [
         {
@@ -618,15 +714,171 @@
       return state.ujian.filter(u => u.mapel === state.activeMapel);
     }
 
-    // ==================== NAVIGATION & RENDER ====================
-    document.querySelectorAll('.role-btn').forEach(btn => {
+    // ==================== LOGIN & SESSION ====================
+    function renderLoginScreen() {
+      const isOrtu = state.loginRole === 'ortu';
+      document.getElementById('standardLoginFields').classList.toggle('hidden', isOrtu);
+      document.getElementById('ortuLoginFields').classList.toggle('hidden', !isOrtu);
+
+      const idLabel = document.getElementById('loginIdLabel');
+      const userInput = document.getElementById('loginUsername');
+      const passInput = document.getElementById('loginPassword');
+
+      if (state.loginRole === 'guru') {
+        idLabel.textContent = 'ID Guru';
+        userInput.placeholder = 'Contoh: guru01';
+        passInput.placeholder = 'Password guru (demo: 123)';
+      } else if (state.loginRole === 'siswa') {
+        idLabel.textContent = 'NIS / ID Anggota';
+        userInput.placeholder = 'Contoh: ANG-001';
+        passInput.placeholder = 'Password anggota (demo: 123)';
+      } else if (state.loginRole === 'admin') {
+        idLabel.textContent = 'ID Admin';
+        userInput.placeholder = 'Contoh: admin01';
+        passInput.placeholder = 'Password admin (demo: 123)';
+      }
+
+      // Populate select anak untuk login orang tua
+      const ortuSel = document.getElementById('ortuLoginAnak');
+      ortuSel.innerHTML = state.anggota.map(a =>
+        `<option value="${a.id}">${a.nama} (${a.nis}) — Wali: ${a.ortu}</option>`
+      ).join('');
+      updateOrtuPinHint();
+
+      document.querySelectorAll('.lrole-btn').forEach(btn => {
+        const active = btn.dataset.lrole === state.loginRole;
+        btn.className = active
+          ? 'lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1 bg-gradient-to-b from-cyan-500/25 to-purple-500/25 text-cyan-200 border-cyan-400/50'
+          : 'lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1 bg-slate-900/70 text-slate-400 border-slate-800 hover:text-white';
+      });
+    }
+
+    function updateOrtuPinHint() {
+      const selId = document.getElementById('ortuLoginAnak').value;
+      const anak = state.anggota.find(a => a.id === selId) || state.anggota[0];
+      if (anak) {
+        document.getElementById('ortuPinHint').textContent = `PIN demo: ${anak.pinOrtu}`;
+      }
+    }
+
+    document.getElementById('ortuLoginAnak').addEventListener('change', updateOrtuPinHint);
+
+    document.querySelectorAll('.lrole-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.activeRole = btn.dataset.role;
+        state.loginRole = btn.dataset.lrole;
         saveState();
-        renderAll();
+        renderLoginScreen();
       });
     });
 
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const role = state.loginRole;
+
+      if (role === 'ortu') {
+        const anakId = document.getElementById('ortuLoginAnak').value;
+        const pin = document.getElementById('ortuLoginPin').value.trim();
+        const anak = state.anggota.find(a => a.id === anakId);
+        if (!anak) return showToast('Data ananda tidak ditemukan.', true);
+        if (String(anak.pinOrtu) !== pin) {
+          return showToast('PIN Orang Tua salah! Periksa kembali PIN wali.', true);
+        }
+        state.selectedAnakId = anak.id;
+        state.session = {
+          role: 'ortu',
+          username: `${anak.nis}-ORTU`,
+          label: `${anak.ortu} (Wali ${anak.nama})`,
+          anggotaId: anak.id
+        };
+        saveState();
+        bootApp();
+        showToast(`Selamat datang, ${anak.ortu}!`);
+        return;
+      }
+
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+
+      if (role === 'siswa') {
+        const foundAnggota = state.anggota.find(
+          a => a.nis.toLowerCase() === username.toLowerCase() && String(a.password) === password
+        );
+        if (!foundAnggota) {
+          return showToast('NIS atau password anggota tidak sesuai.', true);
+        }
+        state.selectedAnakId = foundAnggota.id;
+        state.session = {
+          role: 'siswa',
+          username: foundAnggota.nis,
+          label: `${foundAnggota.nama} (${foundAnggota.kelas})`,
+          anggotaId: foundAnggota.id
+        };
+        saveState();
+        bootApp();
+        showToast(`Ahlan wa sahlan, ${foundAnggota.nama}!`);
+        return;
+      }
+
+      const staff = state.staffAccounts.find(
+        s => s.role === role && s.username.toLowerCase() === username.toLowerCase() && String(s.password) === password
+      );
+      if (!staff) {
+        return showToast(`Akun ${role} tidak valid. Coba tombol Demo.`, true);
+      }
+
+      state.session = {
+        role: staff.role,
+        username: staff.username,
+        label: staff.nama,
+        anggotaId: state.anggota[0]?.id || 'a1'
+      };
+      saveState();
+      bootApp();
+      showToast(`Login berhasil sebagai ${staff.nama}`);
+    });
+
+    function quickDemoLogin(role) {
+      if (role === 'guru') {
+        state.session = { role: 'guru', username: 'guru01', label: 'Ustadz Salman', anggotaId: 'a1' };
+      } else if (role === 'siswa') {
+        const a = state.anggota[0];
+        state.selectedAnakId = a.id;
+        state.session = { role: 'siswa', username: a.nis, label: `${a.nama} (${a.kelas})`, anggotaId: a.id };
+      } else if (role === 'ortu') {
+        const a = state.anggota[0];
+        state.selectedAnakId = a.id;
+        state.session = { role: 'ortu', username: `${a.nis}-ORTU`, label: `${a.ortu} (Wali ${a.nama})`, anggotaId: a.id };
+      } else {
+        state.session = { role: 'admin', username: 'admin01', label: 'Koordinator QuranLMS', anggotaId: 'a1' };
+      }
+      saveState();
+      bootApp();
+      showToast(`Masuk mode demo: ${role.toUpperCase()}`);
+    }
+
+    function logoutSession() {
+      state.session = null;
+      saveState();
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('ortuLoginPin').value = '';
+      renderLoginScreen();
+      showToast('Anda telah keluar dari sesi.');
+    }
+
+    function bootApp() {
+      if (!state.session) {
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+        renderLoginScreen();
+        return;
+      }
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      renderAll();
+    }
+
+    // ==================== MAPEL & GURU TABS ====================
     document.querySelectorAll('.mapel-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.activeMapel = btn.dataset.mapel;
@@ -661,6 +913,7 @@
       });
     }
 
+    // ==================== RENDER VIEWS ====================
     function renderKPI() {
       const avgProgress = Math.round(state.anggota.reduce((acc, a) => acc + Number(a.progressHafalan || 0), 0) / (state.anggota.length || 1));
       const totalPertanyaan = state.materi.reduce((acc, m) => acc + (m.tanyaJawab?.length || 0), 0);
@@ -686,23 +939,19 @@
     }
 
     function renderRoleBanner() {
+      const role = state.session?.role || 'guru';
       const meta = {
         guru: { title: 'Mode Guru Pengampu', desc: 'Upload video YouTube & materi teks, jawab tanya jawab, buat ujian/nilai setoran, dan export laporan semester.', icon: 'fa-chalkboard-user' },
         siswa: { title: 'Mode Anggota / Siswa', desc: 'Pelajari materi Tahsin & Tahfizh, ajukan pertanyaan ke guru, kerjakan ujian teori, dan cek nilai.', icon: 'fa-user-graduate' },
         ortu: { title: 'Mode Orang Tua / Wali', desc: 'Pantau progress hafalan, nilai ujian & setoran, serta catatan perkembangan ananda secara transparan.', icon: 'fa-heart' },
-        admin: { title: 'Mode Admin / Koordinator', desc: 'Kelola data anggota, target hafalan, dan hubungan akun orang tua.', icon: 'fa-shield-halved' }
-      }[state.activeRole];
+        admin: { title: 'Mode Admin / Koordinator', desc: 'Kelola data anggota, target hafalan, dan PIN akses orang tua.', icon: 'fa-shield-halved' }
+      }[role];
 
+      document.getElementById('sessionUserBadge').textContent = `${role.toUpperCase()} • ${state.session?.username || ''}`;
+      document.getElementById('sessionSubInfo').textContent = `${state.session?.label || ''} • Tahsin & Tahfizh`;
       document.getElementById('activeRoleTitle').textContent = meta.title;
       document.getElementById('activeRoleDesc').textContent = meta.desc;
       document.getElementById('roleBadgeIcon').innerHTML = `<i class="fa-solid ${meta.icon}"></i>`;
-
-      document.querySelectorAll('.role-btn').forEach(btn => {
-        const isAct = btn.dataset.role === state.activeRole;
-        btn.className = isAct
-          ? 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-gradient-to-r from-cyan-500/25 to-purple-500/25 text-cyan-200 border border-cyan-400/40'
-          : 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white';
-      });
 
       document.querySelectorAll('.mapel-btn').forEach(btn => {
         const isAct = btn.dataset.mapel === state.activeMapel;
@@ -712,7 +961,7 @@
       });
 
       ['guru', 'siswa', 'ortu', 'admin'].forEach(r => {
-        document.getElementById(`view-${r}`).classList.toggle('hidden', r !== state.activeRole);
+        document.getElementById(`view-${r}`).classList.toggle('hidden', r !== role);
       });
     }
 
@@ -782,11 +1031,9 @@
         ? list.map(m => renderMateriCard(m, true)).join('')
         : '<div class="glass rounded-2xl p-6 text-center text-xs text-slate-400">Belum ada materi untuk filter ini.</div>';
 
-      // Populate select anggota di form setoran
       document.getElementById('setoranAnggota').innerHTML = state.anggota
         .map(a => `<option value="${a.id}">${a.nama} (${a.kelas})</option>`).join('');
 
-      // Render Rekap Table
       document.getElementById('rekapTableBody').innerHTML = state.anggota.map(a => {
         const avg = Math.round((Number(a.nilaiTahsin) + Number(a.nilaiTahfizh)) / 2);
         const pred = getPredikat(avg);
@@ -812,7 +1059,7 @@
     }
 
     function renderSiswaView() {
-      const currentAnggota = state.anggota.find(a => a.id === state.selectedAnakId) || state.anggota[0];
+      const currentAnggota = state.anggota.find(a => a.id === (state.session?.anggotaId || state.selectedAnakId)) || state.anggota[0];
       document.getElementById('siswaActiveName').textContent = `Anggota: ${currentAnggota.nama}`;
 
       const list = filteredMateri();
@@ -853,6 +1100,12 @@
             </div>
           `).join('')
         : '<p class="text-xs text-slate-400">Belum ada catatan nilai.</p>';
+    }
+
+    function switchOrtuAnak(id) {
+      state.selectedAnakId = id;
+      saveState();
+      renderAll();
     }
 
     function renderOrtuView() {
@@ -916,10 +1169,17 @@
       document.getElementById('adminAnggotaList').innerHTML = state.anggota.map(a => `
         <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p class="font-bold text-white">${a.nama} <span class="text-[11px] font-normal text-cyan-300">(${a.kelas})</span></p>
-            <p class="text-[11px] text-slate-400">Target: ${a.targetHafalan} • Ortu: ${a.ortu}</p>
+            <p class="font-bold text-white">${a.nama} <span class="text-[11px] font-normal text-cyan-300">(${a.nis} • ${a.kelas})</span></p>
+            <p class="text-[11px] text-slate-400">Target: ${a.targetHafalan} • Wali: ${a.ortu}</p>
           </div>
-          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-bold text-xs">Hafalan ${a.progressHafalan}%</span>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-pink-500/15 border border-pink-400/30 text-pink-200 font-bold text-[11px]">
+              PIN Ortu: ${a.pinOrtu}
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-bold text-xs">
+              ${a.progressHafalan}%
+            </span>
+          </div>
         </div>
       `).join('');
     }
@@ -934,10 +1194,110 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    // ==================== GAS + FIREBASE SYNC ====================
+    async function postToGasAndFirebase(action, payload, firebasePath = null) {
+      saveState();
+      renderAll();
+
+      const { gasUrl, firebaseUrl } = state.cloudConfig || {};
+
+      if (firebaseUrl && firebasePath) {
+        const cleanBase = firebaseUrl.replace(/\/+$/, '');
+        fetch(`${cleanBase}/${firebasePath}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      }
+
+      if (gasUrl) {
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, payload })
+          });
+        } catch {
+          showToast('Tersimpan lokal; cek koneksi GAS saat online.', true);
+        }
+      }
+    }
+
+    async function syncFromGas() {
+      const gasUrl = state.cloudConfig?.gasUrl;
+      if (!gasUrl) return showToast('Isi URL Google Apps Script dulu di Cloud Sync.', true);
+
+      try {
+        const res = await fetch(`${gasUrl}?action=getAll`);
+        const json = await res.json();
+        if (!json.ok) return showToast('Gagal memuat data dari Google Sheets.', true);
+
+        const qaMap = {};
+        (json.data.tanyaJawab || []).forEach(q => {
+          if (!qaMap[q.materi_id]) qaMap[q.materi_id] = [];
+          qaMap[q.materi_id].push({
+            id: q.id,
+            penanya: q.penanya,
+            pertanyaan: q.pertanyaan,
+            jawaban: q.jawaban || ''
+          });
+        });
+
+        if (json.data.materi?.length) {
+          state.materi = json.data.materi.map(m => ({
+            id: m.id,
+            mapel: m.mapel,
+            kelas: m.kelas,
+            judul: m.judul,
+            youtubeUrl: m.youtube_url,
+            arab: m.arab,
+            teks: m.teks,
+            guru: m.guru,
+            tanyaJawab: qaMap[m.id] || []
+          }));
+        }
+
+        if (json.data.anggota?.length) {
+          state.anggota = json.data.anggota.map(a => ({
+            id: a.id,
+            nis: a.nis || 'ANG-000',
+            password: String(a.password || '123'),
+            nama: a.nama,
+            kelas: a.kelas,
+            targetHafalan: a.target_hafalan,
+            progressHafalan: Number(a.progress_hafalan || 0),
+            ortu: a.ortu,
+            pinOrtu: String(a.pin_ortu || '1122'),
+            nilaiTahsin: Number(a.nilai_tahsin || 80),
+            nilaiTahfizh: Number(a.nilai_tahfizh || 80),
+            catatan: a.catatan || ''
+          }));
+        }
+
+        if (json.data.nilai?.length) {
+          state.riwayatNilai = json.data.nilai.map(n => ({
+            id: n.id,
+            anggotaId: n.anggota_id,
+            mapel: n.mapel,
+            judul: n.judul,
+            nilai: Number(n.nilai || 0),
+            jenis: n.jenis || 'Praktik',
+            catatan: n.catatan || ''
+          }));
+        }
+
+        saveState();
+        renderAll();
+        showToast('Data berhasil disinkronkan dari Google Sheets!');
+      } catch {
+        showToast('Gagal terhubung ke Google Apps Script.', true);
+      }
+    }
+
     // ==================== ACTIONS ====================
     document.getElementById('formMateri').addEventListener('submit', e => {
       e.preventDefault();
-      state.materi.unshift({
+      const newMat = {
         id: 'm_' + Date.now(),
         mapel: document.getElementById('matMapel').value,
         kelas: document.getElementById('matKelas').value.trim(),
@@ -945,13 +1305,22 @@
         youtubeUrl: document.getElementById('matYoutube').value.trim(),
         arab: document.getElementById('matArab').value.trim(),
         teks: document.getElementById('matTeks').value.trim(),
-        guru: 'Ustadz Salman',
+        guru: state.session?.label || 'Ustadz Salman',
         tanyaJawab: []
-      });
-      saveState();
+      };
+      state.materi.unshift(newMat);
       e.target.reset();
       document.getElementById('matKelas').value = 'Halaqah A-1';
-      renderAll();
+      postToGasAndFirebase('addMateri', {
+        id: newMat.id,
+        mapel: newMat.mapel,
+        kelas: newMat.kelas,
+        judul: newMat.judul,
+        youtube_url: newMat.youtubeUrl,
+        arab: newMat.arab,
+        teks: newMat.teks,
+        guru: newMat.guru
+      }, `quranlms/materi/${newMat.id}`);
       showToast('Materi pelajaran berhasil dipublikasikan!');
     });
 
@@ -960,15 +1329,20 @@
       const teks = inp.value.trim();
       if (!teks) return;
       const mat = state.materi.find(m => m.id === materiId);
-      const anggota = state.anggota.find(a => a.id === state.selectedAnakId) || state.anggota[0];
-      mat.tanyaJawab.push({
+      const anggota = state.anggota.find(a => a.id === (state.session?.anggotaId || state.selectedAnakId)) || state.anggota[0];
+      const qObj = {
         id: 'q_' + Date.now(),
         penanya: anggota.nama,
         pertanyaan: teks,
         jawaban: ''
-      });
-      saveState();
-      renderAll();
+      };
+      mat.tanyaJawab.push(qObj);
+      postToGasAndFirebase('addTanyaJawab', {
+        id: qObj.id,
+        materi_id: materiId,
+        penanya: qObj.penanya,
+        pertanyaan: qObj.pertanyaan
+      }, `quranlms/tanyaJawab/${materiId}/${qObj.id}`);
       showToast('Pertanyaan terkirim ke guru!');
     }
 
@@ -979,8 +1353,10 @@
       const mat = state.materi.find(m => m.id === materiId);
       const q = mat.tanyaJawab.find(item => item.id === tanyaId);
       q.jawaban = jawab;
-      saveState();
-      renderAll();
+      postToGasAndFirebase('jawabTanyaJawab', {
+        id: tanyaId,
+        jawaban: jawab
+      }, `quranlms/tanyaJawab/${materiId}/${tanyaId}`);
       showToast('Jawaban guru tersimpan!');
     }
 
@@ -1011,12 +1387,12 @@
       const u = state.ujian.find(item => item.id === ujianId);
       const benar = Number(chosen.value) === u.kunci;
       const skor = benar ? 100 : 60;
-      const anggota = state.anggota.find(a => a.id === state.selectedAnakId) || state.anggota[0];
+      const anggota = state.anggota.find(a => a.id === (state.session?.anggotaId || state.selectedAnakId)) || state.anggota[0];
 
       if (u.mapel === 'Tahsin') anggota.nilaiTahsin = Math.round((Number(anggota.nilaiTahsin) + skor) / 2);
       else anggota.nilaiTahfizh = Math.round((Number(anggota.nilaiTahfizh) + skor) / 2);
 
-      state.riwayatNilai.unshift({
+      const nilaiBaru = {
         id: 'n_' + Date.now(),
         anggotaId: anggota.id,
         mapel: u.mapel,
@@ -1024,9 +1400,19 @@
         nilai: skor,
         jenis: 'Ujian Teori',
         catatan: benar ? 'Jawaban tepat!' : 'Perlu mengulang materi terkait.'
-      });
-      saveState();
-      renderAll();
+      };
+      state.riwayatNilai.unshift(nilaiBaru);
+
+      postToGasAndFirebase('addSetoran', {
+        id: nilaiBaru.id,
+        anggota_id: anggota.id,
+        mapel: u.mapel,
+        judul: u.judul,
+        jenis: 'Ujian Teori',
+        nilai: skor,
+        progress_hafalan: anggota.progressHafalan,
+        catatan: nilaiBaru.catatan
+      }, `quranlms/progressOrtu/${anggota.id}`);
       showToast(`Ujian selesai! Nilai Anda: ${skor}`);
     }
 
@@ -1049,7 +1435,7 @@
       }
       if (catatan) anggota.catatan = catatan;
 
-      state.riwayatNilai.unshift({
+      const nItem = {
         id: 'n_' + Date.now(),
         anggotaId,
         mapel,
@@ -1057,37 +1443,67 @@
         nilai: nilaiAkhir,
         jenis: 'Praktik',
         catatan
-      });
-
-      saveState();
+      };
+      state.riwayatNilai.unshift(nItem);
       e.target.reset();
-      renderAll();
+
+      postToGasAndFirebase('addSetoran', {
+        id: nItem.id,
+        anggota_id: anggotaId,
+        mapel,
+        judul: nItem.judul,
+        jenis: 'Praktik',
+        nilai: nilaiAkhir,
+        progress_hafalan: anggota.progressHafalan,
+        catatan
+      }, `quranlms/progressOrtu/${anggotaId}`);
       showToast(`Nilai setoran (${nilaiAkhir}) berhasil disimpan!`);
     });
 
     document.getElementById('formTambahAnggota').addEventListener('submit', e => {
       e.preventDefault();
-      state.anggota.push({
+      const newAnggota = {
         id: 'a_' + Date.now(),
+        nis: document.getElementById('admNis').value.trim(),
+        password: '123',
         nama: document.getElementById('admNama').value.trim(),
         kelas: document.getElementById('admKelas').value.trim(),
         targetHafalan: document.getElementById('admTarget').value.trim(),
         progressHafalan: 0,
         ortu: document.getElementById('admOrtu').value.trim(),
+        pinOrtu: document.getElementById('admPinOrtu').value.trim() || '1122',
         nilaiTahsin: 80,
         nilaiTahfizh: 80,
         catatan: 'Anggota baru terdaftar.'
-      });
-      saveState();
+      };
+      state.anggota.push(newAnggota);
       e.target.reset();
-      renderAll();
-      showToast('Anggota baru berhasil didaftarkan!');
+      document.getElementById('admKelas').value = 'Halaqah A-1';
+      document.getElementById('admTarget').value = 'Juz 30 (An-Naba - An-Nas)';
+      document.getElementById('admPinOrtu').value = '2468';
+
+      postToGasAndFirebase('addAnggota', {
+        id: newAnggota.id,
+        nis: newAnggota.nis,
+        password: newAnggota.password,
+        nama: newAnggota.nama,
+        kelas: newAnggota.kelas,
+        target_hafalan: newAnggota.targetHafalan,
+        progress_hafalan: 0,
+        ortu: newAnggota.ortu,
+        pin_ortu: newAnggota.pinOrtu,
+        nilai_tahsin: 80,
+        nilai_tahfizh: 80,
+        catatan: newAnggota.catatan
+      }, `quranlms/progressOrtu/${newAnggota.id}`);
+      showToast('Anggota & PIN Orang Tua berhasil didaftarkan!');
     });
 
     function exportSemesterExcel() {
       const rows = state.anggota.map(a => {
         const avg = Math.round((Number(a.nilaiTahsin) + Number(a.nilaiTahfizh)) / 2);
         return {
+          'NIS / ID': a.nis,
           'Nama Anggota': a.nama,
           'Halaqah / Kelas': a.kelas,
           'Target Hafalan': a.targetHafalan,
@@ -1104,7 +1520,7 @@
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Laporan Semester');
-      XLSX.writeFile(wb, 'Laporan_Semester_Tahsin_Tahfizh.xlsx');
+      XLSX.writeFile(wb, 'QuranLMS_Laporan_Semester.xlsx');
       showToast('File Excel laporan semester berhasil diunduh!');
     }
 
@@ -1134,7 +1550,7 @@
     }
 
     // Boot
-    renderAll();
+    bootApp();
   </script>
 </body>
 </html>
