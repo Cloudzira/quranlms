@@ -863,12 +863,15 @@
       const meta = {
         guru: { title: 'Mode Guru Pengampu', desc: 'Upload video YouTube & materi teks, jawab tanya jawab, buat ujian/nilai setoran, dan export laporan semester.', icon: 'fa-chalkboard-user' },
         siswa: { title: 'Mode Anggota / Siswa', desc: 'Pelajari materi Tahsin & Tahfizh, ajukan pertanyaan ke guru, kerjakan ujian teori, dan cek nilai.', icon: 'fa-user-graduate' },
-        ortu: { title: 'Mode Orang Tua / Wali', desc: 'Pantau progress hafalan, nilai ujian & setoran, serta kelola PIN wali ananda.', icon: 'fa-heart' },
-        admin: { title: 'Mode Admin / Koordinator', desc: 'Kelola data anggota, target hafalan, dan PIN akses orang tua.', icon: 'fa-shield-halved' }
+        ortu: { title: 'Mode Orang Tua / Wali', desc: 'Pantau progress hafalan, nilai ujian & setoran, serta catatan guru.', icon: 'fa-heart' },
+        admin: { title: 'Mode Admin Sekolah', desc: 'Kelola anggota, target hafalan, dan akun pengguna sekolah.', icon: 'fa-shield-halved' }
       }[role];
+      const isSuper = state.session?.isSuper;
+      if (isSuper) Object.assign(meta, { title: 'Mode Super Admin', desc: 'Kelola semua sekolah, admin sekolah, dan pengguna.' });
+      const sebutan = isSuper ? 'SUPER ADMIN' : { admin: 'ADMIN SEKOLAH', guru: 'GURU', siswa: 'ANGGOTA', ortu: 'ORANG TUA' }[role];
 
-      document.getElementById('sessionUserBadge').textContent = `${role.toUpperCase()} • ${state.session?.username || ''}`;
-      document.getElementById('sessionSubInfo').textContent = `${state.session?.label || ''} • Tahsin & Tahfizh`;
+      document.getElementById('sessionUserBadge').textContent = `${sebutan} • ${state.session?.username || ''}`;
+      document.getElementById('sessionSubInfo').textContent = `${state.session?.label || ''} • ${state.session?.sekolah || 'Tahsin & Tahfizh'}`;
       document.getElementById('activeRoleTitle').textContent = meta.title;
       document.getElementById('activeRoleDesc').textContent = meta.desc;
       document.getElementById('roleBadgeIcon').innerHTML = `<i class="fa-solid ${meta.icon}"></i>`;

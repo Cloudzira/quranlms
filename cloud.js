@@ -67,12 +67,13 @@ onAuthStateChanged(auth, async user => {
     if (!isSuper && !sid) throw new Error('sekolah');
     base = sid ? `v2/sekolah/${sid}` : '';
     if (isSuper) p.role = 'admin'; // tampilan admin, hak akses tetap diatur rules
-    window.state.session = { role: p.role, username: user.email, label: isSuper ? `${p.nama} (Super Admin)` : p.nama, anggotaId: p.anggotaId || '' };
+    window.state.session = { role: p.role, username: user.email, label: p.nama, isSuper, sekolah: '', anggotaId: p.anggotaId || '' };
     window.state.selectedAnakId = p.anggotaId || '';
     window.bootApp();
     adminPanel(p.role === 'admin');
     if (isSuper) superPanel();
     if (!base) return;
+    get(ref(db, `${base}/info/nama`)).then(s => { window.state.session.sekolah = s.val() || ''; window.bootApp(); }).catch(() => {});
     const own = staff() ? '' : `/${p.anggotaId}`;
     const paths = { materi: 'materi', tanya: 'tanya', ujian: 'ujian', anggota: 'anggota' + own, nilai: 'nilai' + own };
     for (const [key, path] of Object.entries(paths)) {
@@ -108,6 +109,7 @@ const btn = 'rounded-xl bg-emerald-700 text-white font-bold px-4 py-2';
 
 function adminPanel(isAdmin) {
   if (!isAdmin || $('akunPanel')) return;
+  setTimeout(importPanel);
   $('view-admin').insertAdjacentHTML('afterbegin', `
   <div id="akunPanel" class="glass rounded-2xl p-4 space-y-3 text-sm">
     <h3 class="font-bold text-base">Akun pengguna</h3>
@@ -115,7 +117,7 @@ function adminPanel(isAdmin) {
       <input id="akNama" class="${box}" placeholder="Nama pengguna" required>
       <input id="akEmail" type="email" class="${box}" placeholder="Email" required>
       <input id="akPass" type="password" minlength="8" autocomplete="new-password" class="${box}" placeholder="Kata sandi awal (min. 8)" required>
-      <select id="akRole" class="${box}"><option value="guru">Guru</option><option value="siswa">Anggota</option><option value="ortu">Orang tua</option><option value="admin">Admin</option></select>
+      <select id="akRole" class="${box}"><option value="guru">Guru</option><option value="siswa">Anggota</option><option value="ortu">Orang tua</option><option value="admin">Admin Sekolah</option></select>
       <select id="akAnak" class="${box}" aria-label="Anggota terkait"></select>
       <button class="${btn}">Buat akun</button>
     </form>
@@ -150,7 +152,7 @@ function adminPanel(isAdmin) {
     $('akunList').replaceChildren(...Object.entries(snap.val() || {}).map(([uid, u]) => {
       const li = document.createElement('li');
       li.className = 'flex justify-between gap-2 py-2';
-      li.textContent = `${u.nama} (${u.role})`;
+      li.textContent = `${u.nama} (${{ admin: 'Admin Sekolah', guru: 'Guru', siswa: 'Anggota', ortu: 'Orang tua' }[u.role] || u.role})`;
       if (uid !== auth.currentUser.uid) {
         const b = document.createElement('button');
         b.className = 'underline text-red-600';
@@ -208,5 +210,85 @@ function superPanel() {
       await update(ref(db, `v2/sekolah/${id}/info`), { nama: $('skNama').value.trim(), aktif: true });
       pindah(id);
     } catch { window.showToast('Gagal menambah sekolah. Periksa rules.', true); }
+  };
+}
+
+// ===== Impor guru & anggota dari spreadsheet =====
+const KOLOM = ['peran', 'nama', 'email', 'sandi', 'nis', 'kelas', 'target', 'nama_ortu', 'email_ortu', 'sandi_ortu'];
+
+async function buatAkun(email, sandi, profil) {
+  if (!email.includes('@') || sandi.length < 8) throw new Error('email tidak valid atau sandi kurang dari 8 karakter');
+  const { user } = await createUserWithEmailAndPassword(maker, email, sandi);
+  await update(ref(db, `v2/users/${user.uid}`), { ...profil, email: user.email, sekolahId: sid });
+  await signOut(maker);
+}
+
+async function imporBaris(r) {
+  const peran = r.peran.toLowerCase();
+  if (!r.nama) throw new Error('nama kosong');
+  if (peran === 'guru') return buatAkun(r.email, r.sandi, { role: 'guru', nama: r.nama, anggotaId: '' });
+  if (peran !== 'siswa') throw new Error('peran harus guru atau siswa');
+  if (!r.nis || !r.kelas) throw new Error('nis dan kelas wajib diisi');
+
+  // NIS yang sudah ada dipakai lagi, sehingga nilai lama tidak tertimpa
+  const semua = (await get(ref(db, `${base}/anggota`))).val() || {};
+  let id = Object.values(semua).find(a => String(a.nis) === r.nis)?.id;
+  if (!id) {
+    id = push(ref(db, `${base}/anggota`)).key;
+    await update(ref(db, `${base}/anggota/${id}`), { id, nis: r.nis, nama: r.nama, kelas: r.kelas, targetHafalan: r.target, progressHafalan: 0, ortu: r.nama_ortu, nilaiTahsin: 0, nilaiTahfizh: 0, catatan: '' });
+  }
+  const gagal = [];
+  if (r.email) await buatAkun(r.email, r.sandi, { role: 'siswa', nama: r.nama, anggotaId: id }).catch(e => gagal.push('akun siswa: ' + pesan(e)));
+  if (r.email_ortu) await buatAkun(r.email_ortu, r.sandi_ortu, { role: 'ortu', nama: r.nama_ortu || 'Wali ' + r.nama, anggotaId: id }).catch(e => gagal.push('akun orang tua: ' + pesan(e)));
+  if (gagal.length) throw new Error(gagal.join('; '));
+}
+
+function pesan(e) {
+  return { 'auth/email-already-in-use': 'email sudah terdaftar', 'auth/too-many-requests': 'terlalu banyak permintaan, coba lagi nanti', 'auth/invalid-email': 'format email salah' }[e.code] || e.message;
+}
+
+function importPanel() {
+  if (!sid || $('imporPanel')) return;
+  $('akunPanel').insertAdjacentHTML('afterend', `
+  <div id="imporPanel" class="glass rounded-2xl p-4 space-y-3 text-sm">
+    <h3 class="font-bold text-base">Impor guru dan siswa dari spreadsheet</h3>
+    <button type="button" id="btnTemplat" class="underline">Unduh templat Excel</button>
+    <input id="fileImpor" type="file" accept=".xlsx,.xls,.csv" class="${box}">
+    <button type="button" id="btnImpor" class="${btn}">Impor data</button>
+    <p id="imporStatus" role="status"></p>
+    <ul id="imporGagal" class="text-red-600"></ul>
+  </div>`);
+
+  $('btnTemplat').onclick = () => {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([KOLOM]), 'Data');
+    XLSX.writeFile(wb, 'templat-impor-quranlms.xlsx');
+  };
+
+  $('btnImpor').onclick = async () => {
+    const file = $('fileImpor').files[0];
+    if (!file) return window.showToast('Pilih file dulu.', true);
+    $('btnImpor').disabled = true;
+    $('imporGagal').replaceChildren();
+    try {
+      const wb = XLSX.read(await file.arrayBuffer());
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+      if (!rows.length) throw new Error('File kosong');
+      let sukses = 0;
+      for (const [i, row] of rows.entries()) {
+        const r = Object.fromEntries(KOLOM.map(k => [k, String(row[k] ?? '').trim()]));
+        $('imporStatus').textContent = `Memproses ${i + 1} dari ${rows.length}. Jangan tutup halaman ini.`;
+        try { await imporBaris(r); sukses++; }
+        catch (e) {
+          const li = document.createElement('li');
+          li.textContent = `Baris ${i + 2} (${r.nama}): ${pesan(e)}`;
+          $('imporGagal').append(li);
+        }
+      }
+      $('imporStatus').textContent = `Selesai: ${sukses} baris berhasil, ${rows.length - sukses} bermasalah.`;
+    } catch {
+      $('imporStatus').textContent = 'File tidak terbaca. Gunakan templat yang disediakan.';
+    }
+    $('btnImpor').disabled = false;
   };
 }
