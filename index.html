@@ -3,21 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" id="metaThemeColor" content="#f8fafc" />
+  <meta name="theme-color" id="metaThemeColor" content="#f6f8f6" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="QuranLMS" />
+  <meta name="description" content="Aplikasi pembelajaran dan pemantauan Tahsin dan Tahfizh." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" />
   <title>QuranLMS — Tahsin &amp; Tahfizh Studio</title>
 
   <!-- Fonts: Inter + Arabic Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS, FontAwesome, Lucide & SheetJS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 
   <script>
@@ -25,8 +27,14 @@
       darkMode: 'class',
       theme: {
         extend: {
+          colors: (() => {
+            const p = a => Object.fromEntries([50,100,200,300,400,500,600,700,800,900,950].map((k,i)=>[k,a[i]]));
+            const green = p(['#effaf6','#d8f3e7','#b3e6d1','#80d1b4','#49b593','#1f8a6b','#176f57','#145947','#12473a','#103b31','#08211c']);
+            const gold = p(['#fbf8ef','#f5edd3','#ebd9a5','#dfc06f','#d3a846','#a87f24','#8c671d','#70501a','#5d421b','#4f391b','#2d1f0c']);
+            return { sky: green, cyan: green, emerald: green, purple: green, pink: gold };
+          })(),
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
             arabic: ['"Amiri"', '"Noto Naskh Arabic"', 'serif'],
           }
         }
@@ -36,11 +44,8 @@
 
   <style>
     :root {
-      --bg-page: #f8fafc;
-      --bg-grad:
-        radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.08), transparent 36%),
-        radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.08), transparent 38%),
-        radial-gradient(circle at 50% 95%, rgba(139, 92, 246, 0.07), transparent 42%);
+      --bg-page: #f6f8f6;
+      --bg-grad: none;
       --glass-bg: rgba(255, 255, 255, 0.84);
       --glass-strong-bg: rgba(255, 255, 255, 0.94);
       --glass-border: rgba(15, 23, 42, 0.1);
@@ -49,11 +54,8 @@
     }
 
     html.dark {
-      --bg-page: #070b14;
-      --bg-grad:
-        radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.11), transparent 36%),
-        radial-gradient(circle at 88% 18%, rgba(168, 85, 247, 0.12), transparent 38%),
-        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.09), transparent 42%);
+      --bg-page: #0b1512;
+      --bg-grad: none;
       --glass-bg: rgba(15, 23, 42, 0.72);
       --glass-strong-bg: rgba(11, 18, 33, 0.9);
       --glass-border: rgba(148, 163, 184, 0.14);
@@ -92,7 +94,12 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #0ea5e9; }
+    ::-webkit-scrollbar-thumb:hover { background: #176f57; }
+    :focus-visible { outline: 2px solid #a87f24; outline-offset: 2px; }
+    @media (max-width:640px){ input,select,textarea { font-size:16px !important; } }
+    @media (prefers-reduced-motion:reduce){ * { transition:none !important; animation:none !important; } }
+    [onclick="syncFromGas()"], [onclick="openCloudConfigModal()"], [onclick^="openChangePinModal"] { display:none !important; }
+    div:has(> #admPinOrtu) { display:none; }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-sky-500/25">
@@ -107,9 +114,7 @@
   <section id="loginScreen" class="min-h-screen flex items-center justify-center px-4 py-8">
     <div class="glass-strong rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-xl">
       <div class="flex items-center justify-between">
-        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-          Firebase: quranlms-e2147
-        </span>
+        <span></span>
         <div class="flex items-center gap-2">
           <button type="button" id="btnInstallLogin" onclick="installPwaApp()" class="hidden px-2.5 py-1 rounded-xl text-[11px] font-bold bg-sky-500 text-white hover:bg-sky-600 transition">
             <i class="fa-solid fa-download mr-1"></i>Install App
@@ -133,77 +138,20 @@
         <p class="text-xs text-slate-500 dark:text-slate-400">Sistem Pembelajaran &amp; Pemantauan Tahsin dan Tahfizh</p>
       </div>
 
-      <!-- Role Selector -->
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">Pilih Peran Masuk</label>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="loginRoleGrid">
-          <button type="button" data-lrole="guru" class="lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1">
-            <i class="fa-solid fa-chalkboard-user"></i><span>Guru</span>
-          </button>
-          <button type="button" data-lrole="siswa" class="lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1">
-            <i class="fa-solid fa-user-graduate"></i><span>Anggota</span>
-          </button>
-          <button type="button" data-lrole="ortu" class="lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1">
-            <i class="fa-solid fa-heart"></i><span>Orang Tua</span>
-          </button>
-          <button type="button" data-lrole="admin" class="lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1">
-            <i class="fa-solid fa-shield-halved"></i><span>Admin</span>
-          </button>
-        </div>
-      </div>
-
       <!-- Login Form -->
       <form id="loginForm" class="space-y-3.5">
-        <div id="standardLoginFields" class="space-y-3">
-          <div>
-            <label id="loginIdLabel" class="block text-xs text-slate-700 dark:text-slate-300 mb-1">ID / Username / NIS</label>
-            <input id="loginUsername" type="text" placeholder="Contoh: guru01" class="w-full bg-white dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-xs outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-700 dark:text-slate-300 mb-1">Kode Akses / Password</label>
-            <input id="loginPassword" type="password" placeholder="Masukkan kode akses" class="w-full bg-white dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-xs outline-none" />
-          </div>
+        <div class="space-y-3 text-sm">
+          <label class="block">Email<input id="loginEmail" type="email" required autocomplete="username" class="w-full mt-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5" /></label>
+          <label class="block">Kata sandi<input id="loginPass" type="password" required autocomplete="current-password" class="w-full mt-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5" /></label>
+          <button type="button" id="btnReset" class="underline text-xs">Lupa kata sandi?</button>
         </div>
 
-        <div id="ortuLoginFields" class="hidden space-y-3">
-          <div>
-            <label class="block text-xs text-slate-700 dark:text-slate-300 mb-1">Pilih Ananda / ID Anggota</label>
-            <select id="ortuLoginAnak" class="w-full bg-white dark:bg-slate-900/90 border border-pink-400/50 focus:border-pink-500 rounded-xl px-3.5 py-2.5 text-xs outline-none"></select>
-          </div>
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-xs text-slate-700 dark:text-slate-300">PIN Khusus Orang Tua (4–6 Digit)</label>
-              <span class="text-[11px] font-semibold text-pink-600 dark:text-pink-300" id="ortuPinHint">PIN demo: 1122</span>
-            </div>
-            <input id="ortuLoginPin" type="password" inputmode="numeric" maxlength="6" placeholder="Masukkan PIN Orang Tua" class="w-full bg-white dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 focus:border-pink-500 rounded-xl px-3.5 py-2.5 text-sm tracking-widest outline-none" />
-          </div>
-        </div>
-
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 via-emerald-500 to-purple-600 hover:brightness-110 text-white font-extrabold text-xs shadow-md transition">
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:brightness-110 text-white font-extrabold text-xs shadow-md transition">
           <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Masuk ke QuranLMS
         </button>
       </form>
 
-      <!-- Quick Demo Login -->
-      <div class="pt-3 border-t border-slate-200 dark:border-slate-800/80 space-y-2">
-        <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center">Uji Coba Cepat (Demo)</p>
-        <div class="grid grid-cols-2 gap-2 text-[11px]">
-          <button type="button" onclick="quickDemoLogin('guru')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sky-700 dark:text-cyan-300 font-semibold transition">
-            Demo Guru
-          </button>
-          <button type="button" onclick="quickDemoLogin('siswa')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-emerald-700 dark:text-emerald-300 font-semibold transition">
-            Demo Anggota
-          </button>
-          <button type="button" onclick="quickDemoLogin('ortu')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-pink-700 dark:text-pink-300 font-semibold transition">
-            Demo Ortu (PIN 1122)
-          </button>
-          <button type="button" onclick="quickDemoLogin('admin')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-purple-700 dark:text-purple-300 font-semibold transition">
-            Demo Admin
-          </button>
-        </div>
-      </div>
-
-      <p class="text-center text-[11px] text-slate-400 dark:text-slate-500">Crafted with ♥ by Kurniapedia 2026</p>
+<p class="text-center text-[11px] text-slate-500">Dengan masuk, Anda menyetujui Syarat &amp; Ketentuan dan Kebijakan Privasi.</p><footer class="text-center text-xs text-slate-500 dark:text-slate-400 space-y-2 py-4"><div class="flex justify-center gap-4"><button type="button" class="underline" onclick="bukaLegal('privasi')">Kebijakan Privasi</button><button type="button" class="underline" onclick="bukaLegal('syarat')">Syarat &amp; Ketentuan</button></div><div class="flex justify-center gap-4 text-base"><a href="https://instagram.com/kurniapedia" target="_blank" rel="noopener" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a><a href="https://tiktok.com/@kurniapedia" target="_blank" rel="noopener" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a><a href="https://kurniapedia.my.id/" target="_blank" rel="noopener" aria-label="Kurniapedia"><i class="fa-solid fa-globe"></i></a></div><p>Crafted with <span class="text-red-600">♥</span> by <a class="font-bold" href="https://kurniapedia.my.id/" target="_blank" rel="noopener">Kurniapedia</a> 2026</p></footer>
     </div>
   </section>
 
@@ -242,16 +190,6 @@
           <button onclick="toggleTheme()" class="px-3 py-2 rounded-xl text-xs font-semibold glass hover:border-sky-500/40 transition flex items-center gap-1.5" title="Ganti Tema Terang / Gelap">
             <i class="theme-icon fa-solid fa-moon text-slate-700 dark:text-amber-300"></i>
             <span class="theme-label hidden sm:inline">Gelap</span>
-          </button>
-
-          <button onclick="syncFromGas()" class="px-3 py-2 rounded-xl text-xs font-semibold glass hover:border-emerald-500/50 text-emerald-700 dark:text-emerald-300 transition flex items-center gap-1.5" title="Sinkronisasi data dari Google Sheets">
-            <i class="fa-solid fa-rotate"></i>
-            <span class="hidden sm:inline">Sync</span>
-          </button>
-
-          <button onclick="openCloudConfigModal()" class="px-3 py-2 rounded-xl text-xs font-semibold glass hover:border-sky-500/50 text-sky-700 dark:text-cyan-300 transition flex items-center gap-1.5" title="Konfigurasi GAS, Sheets & Firebase">
-            <i class="fa-solid fa-cloud-bolt"></i>
-            <span class="hidden sm:inline">Cloud</span>
           </button>
 
           <button onclick="logoutSession()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-700 dark:text-rose-300 transition flex items-center gap-1.5">
@@ -572,7 +510,7 @@
                 </div>
                 <div>
                   <label class="block text-xs text-slate-700 dark:text-slate-300 mb-1">PIN Orang Tua (4-6 Digit)</label>
-                  <input id="admPinOrtu" type="text" inputmode="numeric" maxlength="6" value="2468" required class="w-full bg-white dark:bg-slate-900 border border-pink-400/50 rounded-xl px-3 py-2 text-xs text-pink-700 dark:text-pink-200 font-bold" />
+                  <input id="admPinOrtu" disabled type="text" inputmode="numeric" maxlength="6" value="2468" required class="w-full bg-white dark:bg-slate-900 border border-pink-400/50 rounded-xl px-3 py-2 text-xs text-pink-700 dark:text-pink-200 font-bold" />
                 </div>
               </div>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-purple-600 text-white font-bold text-xs">
@@ -588,6 +526,7 @@
         </div>
       </section>
 
+      <footer class="text-center text-xs text-slate-500 dark:text-slate-400 space-y-2 py-4"><div class="flex justify-center gap-4"><button type="button" class="underline" onclick="bukaLegal('privasi')">Kebijakan Privasi</button><button type="button" class="underline" onclick="bukaLegal('syarat')">Syarat &amp; Ketentuan</button></div><div class="flex justify-center gap-4 text-base"><a href="https://instagram.com/kurniapedia" target="_blank" rel="noopener" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a><a href="https://tiktok.com/@kurniapedia" target="_blank" rel="noopener" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a><a href="https://kurniapedia.my.id/" target="_blank" rel="noopener" aria-label="Kurniapedia"><i class="fa-solid fa-globe"></i></a></div><p>Crafted with <span class="text-red-600">♥</span> by <a class="font-bold" href="https://kurniapedia.my.id/" target="_blank" rel="noopener">Kurniapedia</a> 2026</p></footer>
     </main>
 
     <!-- Footer -->
@@ -630,98 +569,8 @@
     </div>
   </div>
 
-  <!-- Modal Konfigurasi GAS + Google Sheets + Firebase -->
-  <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm items-center justify-center p-4">
-    <div class="glass-strong rounded-2xl max-w-lg w-full p-6 space-y-4 border border-sky-400/40">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-sky-700 dark:text-cyan-300 flex items-center gap-2">
-          <i class="fa-solid fa-database text-emerald-600 dark:text-emerald-400"></i> Koneksi GAS + Google Sheets + Firebase
-        </h3>
-        <button onclick="closeCloudConfigModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-        Firebase SDK sudah terhubung ke <b>quranlms-e2147</b>. Masukkan URL Web App <b>Google Apps Script</b> untuk sinkronisasi Google Sheets dan (opsional) URL Realtime Database jika ingin memakai REST fallback.
-      </p>
-      <div class="space-y-2.5 text-xs">
-        <div>
-          <label class="block text-slate-700 dark:text-slate-300 mb-1">Google Apps Script Web App URL</label>
-          <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbwJKrhwnpnt7z6a2s1lP8gVglfGCDuPFjaHYeooHPF_Xe-pBDiVhi_sLqRo9WZIbryF/exec" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
-        </div>
-        <div>
-          <label class="block text-slate-700 dark:text-slate-300 mb-1">Firebase Realtime Database URL (Opsional)</label>
-          <input id="cfgFirebaseUrl" type="url" placeholder="https://quranlms-e2147-default-rtdb.firebaseio.com" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeCloudConfigModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold">Batal</button>
-        <button onclick="saveCloudConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan Konfigurasi</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Firebase SDK Initialization & Realtime Sync Module -->
-  <script type="module">
-    // Import the functions you need from the SDKs you need
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-    // TODO: Add SDKs for Firebase products that you want to use
-    // https://firebase.google.com/docs/web/setup#available-libraries
-
-    // Your web app's Firebase configuration
-    const firebaseConfig = {
-      apiKey: "AIzaSyA5HbhGA4plalihQDHpkqs3bdU7zjZN30o",
-      authDomain: "quranlms-e2147.firebaseapp.com",
-      projectId: "quranlms-e2147",
-      storageBucket: "quranlms-e2147.firebasestorage.app",
-      messagingSenderId: "68320511925",
-      appId: "1:68320511925:web:d186882c0e708e6065fbfc"
-    };
-
-    // Initialize Firebase
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-
-    window.quranFirebase = {
-      app,
-      db,
-      writePath: async (path, data) => {
-        try {
-          await set(ref(db, path), data);
-        } catch (err) {
-          console.warn("Firebase write skipped/error:", err?.message || err);
-        }
-      },
-      listenProgress: (onUpdate) => {
-        try {
-          onValue(ref(db, "quranlms/progressOrtu"), snap => {
-            if (snap.exists() && typeof onUpdate === "function") {
-              onUpdate(snap.val());
-            }
-          });
-        } catch (err) {
-          console.warn("Firebase listener skipped/error:", err?.message || err);
-        }
-      }
-    };
-
-    window.quranFirebase.listenProgress(remoteProgress => {
-      if (!window.state || !remoteProgress) return;
-      let changed = false;
-      window.state.anggota.forEach(a => {
-        const p = remoteProgress[a.id];
-        if (p) {
-          if (p.nilai_tahsin !== undefined) { a.nilaiTahsin = Number(p.nilai_tahsin); changed = true; }
-          if (p.nilai_tahfizh !== undefined) { a.nilaiTahfizh = Number(p.nilai_tahfizh); changed = true; }
-          if (p.progress_hafalan !== undefined) { a.progressHafalan = Number(p.progress_hafalan); changed = true; }
-          if (p.pin_ortu !== undefined) { a.pinOrtu = String(p.pin_ortu); changed = true; }
-          if (p.catatan !== undefined && p.catatan !== "") { a.catatan = p.catatan; changed = true; }
-        }
-      });
-      if (changed && typeof window.saveAndRenderFromFirebase === "function") {
-        window.saveAndRenderFromFirebase();
-      }
-    });
-  </script>
+  <script type="module" src="cloud.js"></script>
 
   <script>
     // ==================== STATE & INITIAL DATA ====================
@@ -734,81 +583,32 @@
       activeMapel: 'ALL',
       guruTab: 'materi',
       selectedAnakId: 'a1',
-      cloudConfig: { gasUrl: '', firebaseUrl: 'https://quranlms-e2147-default-rtdb.firebaseio.com' },
-      staffAccounts: [
-        { role: 'guru', username: 'guru01', password: '123', nama: 'Ustadz Salman' },
-        { role: 'admin', username: 'admin01', password: '123', nama: 'Koordinator QuranLMS' }
-      ],
-      anggota: [
-        { id: 'a1', nis: 'ANG-001', password: '123', nama: 'Aisyah Humaira', kelas: 'Halaqah A-1', targetHafalan: 'Juz 30 (An-Naba - An-Nas)', progressHafalan: 82, ortu: 'Bapak Hendra', pinOrtu: '1122', nilaiTahsin: 90, nilaiTahfizh: 88, catatan: 'Bacaan tartil dan istiqamah muraja\'ah harian.' },
-        { id: 'a2', nis: 'ANG-002', password: '123', nama: 'Muhammad Faris', kelas: 'Halaqah A-1', targetHafalan: 'Juz 30 (An-Naba - An-Nas)', progressHafalan: 65, ortu: 'Ibu Nabila', pinOrtu: '3344', nilaiTahsin: 84, nilaiTahfizh: 82, catatan: 'Perlu memperbanyak ulangan pada surat Al-Mursalat.' },
-        { id: 'a3', nis: 'ANG-003', password: '123', nama: 'Salma Azzahra', kelas: 'Halaqah B-2', targetHafalan: 'Juz 30 + Al-Mulk', progressHafalan: 94, ortu: 'Bapak Lukman', pinOrtu: '5566', nilaiTahsin: 95, nilaiTahfizh: 93, catatan: 'Sangat baik dalam makhraj huruf dan kelancaran hafalan.' }
-      ],
-      materi: [
-        {
-          id: 'm1',
-          mapel: 'Tahsin',
-          kelas: 'Halaqah A-1',
-          judul: 'Hukum Nun Sukun & Tanwin: Idgham Bighunnah',
-          youtubeUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
-          arab: 'مَنْ يَقُولُ • خَيْرًا يَرَهُ',
-          teks: 'Idgham Bighunnah terjadi apabila nun sukun atau tanwin bertemu salah satu dari empat huruf: ي ن م و (yanmu), dengan syarat tidak berada dalam satu kata. Dibaca lebur disertai dengung (ghunnah) sepanjang 2 harakat.',
-          guru: 'Ustadz Salman',
-          tanyaJawab: [
-            { id: 'q1', penanya: 'Aisyah Humaira', pertanyaan: 'Ustadz, kalau kata "دُنْيَا" kan nun mati bertemu ya dalam satu kata, hukumnya apa ya?', jawaban: 'Masuk Idzhar Mutlaq ya Aisyah, karena bertemu dalam satu kata sehingga dibaca jelas tanpa dengung.' }
-          ]
-        },
-        {
-          id: 'm2',
-          mapel: 'Tahfizh',
-          kelas: 'Halaqah A-1',
-          judul: 'Panduan Hafalan & Talaqqi QS. An-Naba Ayat 1-16',
-          youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ',
-          arab: 'عَمَّ يَتَسَاءَلُونَ ۝ عَنِ النَّبَإِ الْعَظِيمِ',
-          teks: 'Fokuskan pada peralihan makna ayat 1-5 (pertanyaan orang musyrik) dan ayat 6-16 (nikmat kekuasaan Allah). Ulangi setiap 2 ayat minimal 10 kali sebelum menyambung ke ayat berikutnya.',
-          guru: 'Ustadz Salman',
-          tanyaJawab: []
-        }
-      ],
-      ujian: [
-        {
-          id: 'u1',
-          mapel: 'Tahsin',
-          judul: 'Kuis Kilat Hukum Nun Mati',
-          soal: 'Huruf berikut yang termasuk Idgham Bighunnah adalah...',
-          opsi: ['Ba (ب)', 'Mim (م)', 'Lam (ل)', 'Ra (ر)'],
-          kunci: 1
-        },
-        {
-          id: 'u2',
-          mapel: 'Tahfizh',
-          judul: 'Evaluasi Awal QS. An-Naba',
-          soal: 'Apa arti dari "النَّبَإِ الْعَظِيمِ" pada ayat ke-2 QS. An-Naba?',
-          opsi: ['Hari Kiamat yang dahsyat', 'Berita yang besar', 'Langit yang tinggi', 'Bumi yang terhampar'],
-          kunci: 1
-        }
-      ],
-      riwayatNilai: [
-        { id: 'n1', anggotaId: 'a1', mapel: 'Tahsin', judul: 'Setoran Makhraj Huruf Halqiyah', nilai: 90, jenis: 'Praktik', catatan: 'Makhraj tenggorokan jelas dan terkontrol.' },
-        { id: 'n2', anggotaId: 'a1', mapel: 'Tahfizh', judul: 'Setoran Ziyadah An-Naba 1-15', nilai: 88, jenis: 'Praktik', catatan: 'Lancar, pertahankan muraja\'ah ba\'da Shubuh.' }
-      ]
+      cloudConfig: { gasUrl: '', firebaseUrl: 'https://quranlms-e2147-default-rtdb.asia-southeast1.firebasedatabase.app' },
+      anggota: [], materi: [], ujian: [], riwayatNilai: []
     };
+
+    // Netralkan karakter yang bisa menyisipkan HTML/skrip lewat data
+    function bersihkan(o) {
+      const map = { '<': '‹', '>': '›', '"': '”', "'": '’', '`': '’' };
+      for (const k in o) {
+        if (['password','pinOrtu','cloudConfig'].includes(k)) continue;
+        if (typeof o[k] === 'string') o[k] = o[k].replace(/[<>"'`]/g, c => map[c]);
+        else if (o[k] && typeof o[k] === 'object') bersihkan(o[k]);
+      }
+    }
 
     let state = loadState();
     window.state = state;
 
     function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
-      } catch {
-        return structuredClone(defaultState);
-      }
+      const d = structuredClone(defaultState);
+      localStorage.removeItem('quranlms_firebase_v1'); // hapus data lama berisi password
+      d.theme = localStorage.getItem('quranlms_theme') || 'light';
+      return d;
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem('quranlms_theme', state.theme);
       window.state = state;
     }
 
@@ -822,7 +622,7 @@
     function applyTheme() {
       const isDark = state.theme === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
-      document.getElementById('metaThemeColor').setAttribute('content', isDark ? '#070b14' : '#f8fafc');
+      document.getElementById('metaThemeColor').setAttribute('content', isDark ? '#0b1512' : '#f6f8f6');
 
       document.querySelectorAll('.theme-icon').forEach(ic => {
         ic.className = isDark
@@ -864,59 +664,7 @@
     }
 
     function setupPwaAndServiceWorker() {
-      const manifestData = {
-        name: 'QuranLMS — Tahsin & Tahfizh',
-        short_name: 'QuranLMS',
-        start_url: './',
-        scope: './',
-        display: 'standalone',
-        background_color: '#f8fafc',
-        theme_color: '#0ea5e9',
-        description: 'Aplikasi pembelajaran dan pemantauan mapel Tahsin dan Tahfizh.',
-        icons: [
-          {
-            src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230ea5e9'/%3E%3Ctext x='96' y='122' font-size='84' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EQ%3C/text%3E%3C/svg%3E",
-            sizes: '192x192',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
-          }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
-      const manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = URL.createObjectURL(manifestBlob);
-      document.head.appendChild(manifestLink);
-
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {
-          const swCode = `
-            const CACHE_NAME = 'quranlms-cache-v1';
-            self.addEventListener('install', event => {
-              event.waitUntil(
-                caches.open(CACHE_NAME).then(cache => cache.addAll(['./']).catch(() => {}))
-              );
-              self.skipWaiting();
-            });
-            self.addEventListener('activate', event => {
-              event.waitUntil(
-                caches.keys().then(keys => Promise.all(
-                  keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
-                ))
-              );
-              self.clients.claim();
-            });
-            self.addEventListener('fetch', event => {
-              if (event.request.method !== 'GET') return;
-              event.respondWith(
-                fetch(event.request).catch(() => caches.match(event.request))
-              );
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: 'application/javascript' });
-          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-        });
-      }
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
     // ==================== HELPERS ====================
@@ -967,152 +715,15 @@
     }
 
     // ==================== LOGIN & SESSION ====================
-    function renderLoginScreen() {
-      const isOrtu = state.loginRole === 'ortu';
-      document.getElementById('standardLoginFields').classList.toggle('hidden', isOrtu);
-      document.getElementById('ortuLoginFields').classList.toggle('hidden', !isOrtu);
-
-      const idLabel = document.getElementById('loginIdLabel');
-      const userInput = document.getElementById('loginUsername');
-      const passInput = document.getElementById('loginPassword');
-
-      if (state.loginRole === 'guru') {
-        idLabel.textContent = 'ID Guru';
-        userInput.placeholder = 'Contoh: guru01';
-        passInput.placeholder = 'Password guru (demo: 123)';
-      } else if (state.loginRole === 'siswa') {
-        idLabel.textContent = 'NIS / ID Anggota';
-        userInput.placeholder = 'Contoh: ANG-001';
-        passInput.placeholder = 'Password anggota (demo: 123)';
-      } else if (state.loginRole === 'admin') {
-        idLabel.textContent = 'ID Admin';
-        userInput.placeholder = 'Contoh: admin01';
-        passInput.placeholder = 'Password admin (demo: 123)';
-      }
-
-      const ortuSel = document.getElementById('ortuLoginAnak');
-      ortuSel.innerHTML = state.anggota.map(a =>
-        `<option value="${a.id}">${a.nama} (${a.nis}) — Wali: ${a.ortu}</option>`
-      ).join('');
-      updateOrtuPinHint();
-
-      document.querySelectorAll('.lrole-btn').forEach(btn => {
-        const active = btn.dataset.lrole === state.loginRole;
-        btn.className = active
-          ? 'lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1 bg-sky-500/15 text-sky-800 dark:text-cyan-200 border-sky-500/50'
-          : 'lrole-btn py-2 px-2.5 rounded-xl text-xs font-bold border transition flex flex-col items-center gap-1 bg-slate-100/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white';
-      });
-    }
-
-    function updateOrtuPinHint() {
-      const selId = document.getElementById('ortuLoginAnak').value;
-      const anak = state.anggota.find(a => a.id === selId) || state.anggota[0];
-      if (anak) {
-        document.getElementById('ortuPinHint').textContent = `PIN demo: ${anak.pinOrtu}`;
-      }
-    }
-
-    document.getElementById('ortuLoginAnak').addEventListener('change', updateOrtuPinHint);
-
-    document.querySelectorAll('.lrole-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.loginRole = btn.dataset.lrole;
-        saveState();
-        renderLoginScreen();
-      });
-    });
-
-    document.getElementById('loginForm').addEventListener('submit', e => {
-      e.preventDefault();
-      const role = state.loginRole;
-
-      if (role === 'ortu') {
-        const anakId = document.getElementById('ortuLoginAnak').value;
-        const pin = document.getElementById('ortuLoginPin').value.trim();
-        const anak = state.anggota.find(a => a.id === anakId);
-        if (!anak) return showToast('Data ananda tidak ditemukan.', true);
-        if (String(anak.pinOrtu) !== pin) {
-          return showToast('PIN Orang Tua salah! Periksa kembali PIN wali.', true);
-        }
-        state.selectedAnakId = anak.id;
-        state.session = {
-          role: 'ortu',
-          username: `${anak.nis}-ORTU`,
-          label: `${anak.ortu} (Wali ${anak.nama})`,
-          anggotaId: anak.id
-        };
-        saveState();
-        bootApp();
-        showToast(`Selamat datang, ${anak.ortu}!`);
-        return;
-      }
-
-      const username = document.getElementById('loginUsername').value.trim();
-      const password = document.getElementById('loginPassword').value.trim();
-
-      if (role === 'siswa') {
-        const foundAnggota = state.anggota.find(
-          a => a.nis.toLowerCase() === username.toLowerCase() && String(a.password) === password
-        );
-        if (!foundAnggota) {
-          return showToast('NIS atau password anggota tidak sesuai.', true);
-        }
-        state.selectedAnakId = foundAnggota.id;
-        state.session = {
-          role: 'siswa',
-          username: foundAnggota.nis,
-          label: `${foundAnggota.nama} (${foundAnggota.kelas})`,
-          anggotaId: foundAnggota.id
-        };
-        saveState();
-        bootApp();
-        showToast(`Ahlan wa sahlan, ${foundAnggota.nama}!`);
-        return;
-      }
-
-      const staff = state.staffAccounts.find(
-        s => s.role === role && s.username.toLowerCase() === username.toLowerCase() && String(s.password) === password
-      );
-      if (!staff) {
-        return showToast(`Akun ${role} tidak valid. Coba tombol Demo.`, true);
-      }
-
-      state.session = {
-        role: staff.role,
-        username: staff.username,
-        label: staff.nama,
-        anggotaId: state.anggota[0]?.id || 'a1'
-      };
-      saveState();
-      bootApp();
-      showToast(`Login berhasil sebagai ${staff.nama}`);
-    });
-
-    function quickDemoLogin(role) {
-      if (role === 'guru') {
-        state.session = { role: 'guru', username: 'guru01', label: 'Ustadz Salman', anggotaId: 'a1' };
-      } else if (role === 'siswa') {
-        const a = state.anggota[0];
-        state.selectedAnakId = a.id;
-        state.session = { role: 'siswa', username: a.nis, label: `${a.nama} (${a.kelas})`, anggotaId: a.id };
-      } else if (role === 'ortu') {
-        const a = state.anggota[0];
-        state.selectedAnakId = a.id;
-        state.session = { role: 'ortu', username: `${a.nis}-ORTU`, label: `${a.ortu} (Wali ${a.nama})`, anggotaId: a.id };
-      } else {
-        state.session = { role: 'admin', username: 'admin01', label: 'Koordinator QuranLMS', anggotaId: 'a1' };
-      }
-      saveState();
-      bootApp();
-      showToast(`Masuk mode demo: ${role.toUpperCase()}`);
-    }
+    function renderLoginScreen() {}
 
     function logoutSession() {
+      window.cloudLogout?.();
       state.session = null;
       saveState();
       document.getElementById('appShell').classList.add('hidden');
       document.getElementById('loginScreen').classList.remove('hidden');
-      document.getElementById('ortuLoginPin').value = '';
+      document.getElementById('loginPass').value = '';
       renderLoginScreen();
       showToast('Anda telah keluar dari sesi.');
     }
@@ -1494,111 +1105,23 @@
     }
 
     function renderAll() {
-      renderKPI();
-      renderRoleBanner();
-      renderGuruView();
-      renderSiswaView();
-      renderOrtuView();
-      renderAdminView();
-      if (window.lucide) lucide.createIcons();
+      bersihkan(state);
+      document.querySelectorAll('[onclick="openCloudConfigModal()"]').forEach(el => el.classList.toggle('hidden', state.session?.role !== 'admin'));
+      try { renderKPI(); } catch (e) { console.warn(e); }
+      try { renderRoleBanner(); } catch (e) { console.warn(e); }
+      try { renderGuruView(); } catch (e) { console.warn(e); }
+      try { renderSiswaView(); } catch (e) { console.warn(e); }
+      try { renderOrtuView(); } catch (e) { console.warn(e); }
+      try { renderAdminView(); } catch (e) { console.warn(e); }
     }
 
     // ==================== GAS + FIREBASE SYNC ====================
-    async function postToGasAndFirebase(action, payload, firebasePath = null) {
-      saveState();
+    async function postToGasAndFirebase() {
       renderAll();
-
-      const { gasUrl } = state.cloudConfig || {};
-
-      if (firebasePath && window.quranFirebase?.writePath) {
-        window.quranFirebase.writePath(firebasePath, payload);
-      }
-
-      if (gasUrl) {
-        try {
-          await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action, payload })
-          });
-        } catch {
-          showToast('Tersimpan lokal; cek koneksi GAS saat online.', true);
-        }
-      }
+      try { await window.cloudSave(); }
+      catch { showToast('Gagal menyimpan ke server. Periksa koneksi atau hak akses.', true); }
     }
 
-    async function syncFromGas() {
-      const gasUrl = state.cloudConfig?.gasUrl;
-      if (!gasUrl) return showToast('Isi URL Google Apps Script dulu di Cloud.', true);
-
-      try {
-        const res = await fetch(`${gasUrl}?action=getAll`);
-        const json = await res.json();
-        if (!json.ok) return showToast('Gagal memuat data dari Google Sheets.', true);
-
-        const qaMap = {};
-        (json.data.tanyaJawab || []).forEach(q => {
-          if (!qaMap[q.materi_id]) qaMap[q.materi_id] = [];
-          qaMap[q.materi_id].push({
-            id: q.id,
-            penanya: q.penanya,
-            pertanyaan: q.pertanyaan,
-            jawaban: q.jawaban || ''
-          });
-        });
-
-        if (json.data.materi?.length) {
-          state.materi = json.data.materi.map(m => ({
-            id: m.id,
-            mapel: m.mapel,
-            kelas: m.kelas,
-            judul: m.judul,
-            youtubeUrl: m.youtube_url,
-            arab: m.arab,
-            teks: m.teks,
-            guru: m.guru,
-            tanyaJawab: qaMap[m.id] || []
-          }));
-        }
-
-        if (json.data.anggota?.length) {
-          state.anggota = json.data.anggota.map(a => ({
-            id: a.id,
-            nis: a.nis || 'ANG-000',
-            password: String(a.password || '123'),
-            nama: a.nama,
-            kelas: a.kelas,
-            targetHafalan: a.target_hafalan,
-            progressHafalan: Number(a.progress_hafalan || 0),
-            ortu: a.ortu,
-            pinOrtu: String(a.pin_ortu || '1122'),
-            nilaiTahsin: Number(a.nilai_tahsin || 80),
-            nilaiTahfizh: Number(a.nilai_tahfizh || 80),
-            catatan: a.catatan || ''
-          }));
-        }
-
-        if (json.data.nilai?.length) {
-          state.riwayatNilai = json.data.nilai.map(n => ({
-            id: n.id,
-            anggotaId: n.anggota_id,
-            mapel: n.mapel,
-            judul: n.judul,
-            nilai: Number(n.nilai || 0),
-            jenis: n.jenis || 'Praktik',
-            catatan: n.catatan || ''
-          }));
-        }
-
-        saveState();
-        renderAll();
-        showToast('Data berhasil disinkronkan dari Google Sheets!');
-      } catch {
-        showToast('Gagal terhubung ke Google Apps Script.', true);
-      }
-    }
-
-    // ==================== ACTIONS ====================
     document.getElementById('formMateri').addEventListener('submit', e => {
       e.preventDefault();
       const newMat = {
@@ -1833,33 +1356,34 @@
     }
 
     // Cloud Config Modal
-    function openCloudConfigModal() {
-      document.getElementById('cfgGasUrl').value = state.cloudConfig?.gasUrl || '';
-      document.getElementById('cfgFirebaseUrl').value = state.cloudConfig?.firebaseUrl || '';
-      const m = document.getElementById('cloudModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-
-    function closeCloudConfigModal() {
-      const m = document.getElementById('cloudModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-
-    function saveCloudConfig() {
-      state.cloudConfig = {
-        gasUrl: document.getElementById('cfgGasUrl').value.trim(),
-        firebaseUrl: document.getElementById('cfgFirebaseUrl').value.trim()
-      };
-      saveState();
-      closeCloudConfigModal();
-      showToast('Konfigurasi GAS & Firebase disimpan!');
-    }
-
     // Boot
     setupPwaAndServiceWorker();
     bootApp();
+  </script>
+  <dialog id="legalDialog" class="rounded-2xl p-6 w-[92vw] max-w-lg bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100 backdrop:bg-black/60">
+    <div id="legal-privasi" class="space-y-3 text-sm leading-relaxed">
+      <h2 class="text-lg font-bold">Kebijakan Privasi</h2>
+      <p><b>Data yang diproses:</b> nama, NIS, kelas, nama orang tua, email, kata sandi (dikelola Firebase Authentication), progres hafalan, nilai, catatan guru, serta tanya jawab.</p>
+      <p><b>Tujuan:</b> kegiatan belajar dan pelaporan perkembangan kepada orang tua. Data tidak dijual dan tidak dipakai untuk iklan.</p>
+      <p><b>Penyimpanan:</b> di Google Firebase; perangkat Anda menyimpan pilihan tema dan sesi masuk. Pustaka, font, dan video dimuat dari pihak ketiga (antara lain Google dan YouTube).</p>
+      <p><b>Anak-anak:</b> data anggota di bawah umur dimasukkan dengan persetujuan orang tua atau wali.</p>
+      <p><b>Hak Anda:</b> meminta akses, perbaikan, atau penghapusan data melalui pengelola lembaga atau <a class="underline" href="https://kurniapedia.my.id/" target="_blank" rel="noopener">kurniapedia.my.id</a>.</p>
+    </div>
+    <div id="legal-syarat" class="space-y-3 text-sm leading-relaxed">
+      <h2 class="text-lg font-bold">Syarat &amp; Ketentuan</h2>
+      <p>Aplikasi ini digunakan untuk pembelajaran dan pemantauan Tahsin serta Tahfizh.</p>
+      <p>Pengguna wajib menjaga kerahasiaan kata sandi, mengisi data dengan benar, serta tidak mengakses data orang lain tanpa izin.</p>
+      <p>Penilaian menjadi tanggung jawab guru dan lembaga. Akun yang disalahgunakan dapat dinonaktifkan.</p>
+      <p>Layanan dapat berubah atau terganggu. Perubahan ketentuan akan ditampilkan di halaman ini.</p>
+    </div>
+    <p class="text-xs text-slate-500 mt-3">Berlaku sejak Desember 2026.</p>
+    <form method="dialog" class="mt-4 text-right"><button class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold text-sm">Tutup</button></form>
+  </dialog>
+  <script>
+    function bukaLegal(t) {
+      ['privasi','syarat'].forEach(k => document.getElementById('legal-' + k).hidden = k !== t);
+      document.getElementById('legalDialog').showModal();
+    }
   </script>
 </body>
 </html>
