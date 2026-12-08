@@ -4,10 +4,10 @@ import { h, dialog, toast } from './ui.js';
 
 const sah = u => /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(u || '');
 
-const batang = (label, capaian, target) => {
-  if (!target) return '';
+const batang = (label, surat, capaian, target) => {
+  if (!target) return surat ? h`<div><b>${label}</b><br><small>Surat: ${surat}</small></div>` : '';
   const p = Math.round(capaian / target * 100);
-  return h`<div><div class="sec"><b>${label}</b><span>${capaian} / ${target} halaman • <b>${p}%</b></span></div><progress max="100" value="${Math.min(p, 100)}"></progress></div>`;
+  return h`<div><div class="sec"><b>${label}</b><span>${capaian} / ${target} halaman • <b>${p}%</b></span></div>${surat ? h`<small>Surat: ${surat}</small><br>` : ''}<progress max="100" value="${Math.min(p, 100)}"></progress></div>`;
 };
 
 export function capaianSiswa(S, ruang) {
@@ -15,7 +15,7 @@ export function capaianSiswa(S, ruang) {
   const c = S.cap;
   return h`<section class="card"><div class="sec"><h2>Capaian Hafalan</h2></div>
 <form data-form="capaian" class="tools cap"><input name="nisn" inputmode="numeric" placeholder="NISN" required aria-label="NISN"><input name="kode" placeholder="Kode siswa" required autocomplete="off" aria-label="Kode siswa"><button class="btn">Lihat</button></form>
-${c ? h`<div class="list" style="margin-top:16px"><div><b>${c.nama}</b> <small>${c.kelas}</small></div>${batang('Target PTS', c.capaian, c.pts)}${batang('Target PAS', c.capaian, c.pas)}</div>` : ''}</section>`;
+${c ? h`<div class="list" style="margin-top:16px"><div><b>${c.nama}</b> <small>${c.kelas}</small></div><div>Capaian terakhir: <b>${c.suratCapaian || '-'}</b> <small>(${c.capaian} halaman)</small></div>${batang('Target PTS', c.suratPts, c.capaian, c.pts)}${batang('Target PAS', c.suratPas, c.capaian, c.pas)}</div>` : ''}</section>`;
 }
 
 export async function cekCapaian(S, ruang, f) {
