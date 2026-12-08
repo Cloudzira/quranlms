@@ -1,12 +1,13 @@
 import * as F from './firebase.js';
 import { bisaUnggah, unggah } from './upload.js';
 import { h, raw, str, esc, toast, dialog, safeUrl, ytId, tgl, previewUrl, tipeBerkas, pesan } from './ui.js';
+import { admView, admAksi } from './adm.js';
 const { db, auth, ref, get, set, update, onValue, push, query, orderByChild, equalTo } = F;
 
 const $app = document.getElementById('app');
 const NAMA = { superadmin: 'Super Admin', admin: 'Admin Sekolah', guru: 'Guru' };
 const S = { ready: false, user: null, p: null, sid: '', sNama: '', pilih: '', ruang: {}, ruangOk: false, users: {}, indeks: {},
-  bahan: null, bahanKey: '', q: '', urut: 'baru', edit: false, pub: null, pubKey: '', subs: [], uUn: null, bahanUn: null };
+  bahan: null, bahanKey: '', q: '', urut: 'baru', edit: false, pub: null, pubKey: '', subs: [], uUn: null, bahanUn: null, adm: null, f: { tahun: '', jenis: '', guru: '' } };
 
 document.documentElement.dataset.theme = localStorage.getItem('qlms_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
@@ -14,7 +15,7 @@ const meta = () => document.querySelector('meta[name=theme-color]')?.setAttribut
 meta();
 
 // ===== Routing & data =====
-const route = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); return p[0] === 'r' ? { v: 'pub', s: p[1], r: p[2] } : p[0] === 'ruang' ? { v: 'ruang', r: p[1] } : { v: 'home' }; };
+const route = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); return p[0] === 'r' ? { v: 'pub', s: p[1], r: p[2] } : p[0] === 'ruang' ? { v: 'ruang', r: p[1] } : p[0] === 'adm' ? { v: 'adm' } : { v: 'home' }; };
 const shareLink = (s, r) => `${location.origin}${location.pathname}#/r/${s}/${r}`;
 const fail = e => toast(pesan(e), true);
 
@@ -43,7 +44,7 @@ function ensure() {
 
 F.onAuthStateChanged(auth, async u => {
   S.subs.forEach(f => f()); S.subs = []; S.uUn?.(); S.uUn = null;
-  Object.assign(S, { user: u, p: null, sid: '', sNama: '', pilih: '', ruang: {}, ruangOk: false, users: {}, indeks: {} });
+  Object.assign(S, { user: u, p: null, sid: '', sNama: '', pilih: '', ruang: {}, ruangOk: false, users: {}, indeks: {}, adm: null, f: { tahun: '', jenis: '', guru: '' } });
   if (u) {
     try {
       const p = (await get(ref(db, `v2/users/${u.uid}`))).val();
@@ -55,6 +56,11 @@ F.onAuthStateChanged(auth, async u => {
         get(ref(db, `v2/sekolah/${S.sid}/info/nama`)).then(s => { S.sNama = s.val() || ''; render(); }).catch(() => {});
         watch(ref(db, `v2/sekolah/${S.sid}/ruang`), v => { S.ruang = v || {}; S.ruangOk = true; });
         if (p.role === 'admin') watchUsers(S.sid);
+        // Admin membaca semua dokumen sekolah, guru hanya miliknya sendiri
+        const admin = p.role === 'admin';
+        S.subs.push(onValue(ref(db, `v2/sekolah/${S.sid}/admguru${admin ? '' : '/' + u.uid}`),
+          s => { S.adm = admin ? s.val() || {} : { [u.uid]: s.val() || {} }; render(); },
+          () => { S.adm = {}; toast('Administrasi guru belum bisa dibuka. Publish ulang database.rules.json.', true); render(); }));
       }
     } catch { toast('Akun ini belum terdaftar sebagai pengelola. Hubungi admin sekolah.', true); F.signOut(auth); }
   }
@@ -86,6 +92,8 @@ function superView() {
 ${sek ? h`<section class="card"><div class="sec"><h2>Akun di ${sek.nama}</h2><button class="btn" data-act="tambahAkun" data-role="admin">+ Admin Sekolah</button></div><div class="list" style="margin-top:12px">${us.length ? us.map(userItem) : h`<p class="mu">Belum ada akun.</p>`}</div></section>` : ''}`;
 }
 
+const admMenu = ket => h`<a class="card room" href="#/adm"><h3>📂 Administrasi Guru</h3><p class="mu" style="margin:0">${ket}</p></a>`;
+
 const roomCard = ([id, r]) => h`<a class="card room" href="#/ruang/${id}"><div class="sec"><h3>${r.nama}</h3><span class="chip ${r.dibagikan ? '' : 'off'}">${r.dibagikan ? 'Dibagikan' : 'Privat'}</span></div><p class="mu" style="margin:0">${r.deskripsi || 'Tanpa deskripsi'}</p><small>👤 ${r.guruNama}</small></a>`;
 const ruangSection = (rooms, judul) => h`<section class="sec"><h2>${judul} (${rooms.length})</h2><button class="btn" data-act="buatRuang">+ Ruang</button></section>
 <div class="grid">${rooms.length ? rooms.map(roomCard) : empty('Belum ada ruang', 'Buat ruang untuk setiap kelas atau halaqah, lalu posting materi di dalamnya.')}</div>`;
@@ -95,11 +103,12 @@ function adminView() {
   return h`<section class="card hero"><small>Admin Sekolah</small><h1>${S.sNama || 'Sekolah Anda'}</h1><p class="mu">${gurus.length} guru • ${rooms.length} ruang</p></section>
 <section class="card"><div class="sec"><h2>Guru Al-Qur'an</h2><button class="btn" data-act="tambahAkun" data-role="guru">+ Guru</button></div>
 <div class="list" style="margin-top:12px">${gurus.length ? gurus.map(userItem) : h`<p class="mu">Belum ada guru. Tambahkan guru agar bisa membuat ruang dan memposting materi.</p>`}</div></section>
+${admMenu('Lihat silabus, ATP, RPP, prosem, dan kelengkapan tiap guru.')}
 ${ruangSection(rooms, 'Semua ruang')}`;
 }
 function guruView() {
   const rooms = sorted(S.ruang).filter(([, r]) => r.guruUid === S.user.uid);
-  return h`<section class="card hero"><small>Assalamu'alaikum</small><h1>${S.p.nama}</h1><p class="mu">Buat ruang untuk kelas Anda, posting materi, lalu bagikan tautannya kepada siswa dan orang tua.</p></section>${ruangSection(rooms, 'Ruang saya')}`;
+  return h`<section class="card hero"><small>Assalamu'alaikum</small><h1>${S.p.nama}</h1><p class="mu">Buat ruang untuk kelas Anda, posting materi, lalu bagikan tautannya kepada siswa dan orang tua.</p></section>${admMenu('Unggah silabus, ATP, RPP, prota, prosem, dan lainnya.')}${ruangSection(rooms, 'Ruang saya')}`;
 }
 
 function materiCard(id, m, edit) {
@@ -155,6 +164,7 @@ function render() {
   if (r.v === 'pub') v = pubView();
   else if (!S.user) v = loginView();
   else if (!S.p) return;
+  else if (r.v === 'adm' && S.p.role !== 'superadmin') v = shell(admView(S));
   else if (r.v === 'ruang' && S.p.role !== 'superadmin') v = ruangView(r.r);
   else v = shell(S.p.role === 'superadmin' ? superView() : S.p.role === 'admin' ? adminView() : guruView());
   if (r.v !== 'pub') document.title = 'QuranLMS — Ruang Belajar Al-Qur\'an';
@@ -216,6 +226,7 @@ ${bisaUnggah() ? h`<div class="acts" style="align-items:center"><label class="bt
 
 // ===== Aksi =====
 const A = {
+  ...admAksi(S),
   tema() { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('qlms_theme', t); meta(); },
   keluar() { F.signOut(auth).then(() => { location.hash = '#/'; }); },
   reset() { const e = prompt('Masukkan email akun Anda:'); if (e) F.sendPasswordResetEmail(auth, e.trim()).then(() => toast('Jika email terdaftar, tautan reset dikirim.')).catch(fail); },
@@ -258,6 +269,7 @@ $app.addEventListener('submit', async e => {
 });
 const segarkan = () => { const l = document.getElementById('mlist'); if (l) l.innerHTML = str(materiItems()); };
 $app.addEventListener('input', e => { if (e.target.matches('[data-q]')) { S.q = e.target.value; segarkan(); } });
+$app.addEventListener('change', e => { if (e.target.matches('[data-f]')) { S.f[e.target.dataset.f] = e.target.value; render(); } });
 $app.addEventListener('change', e => { if (e.target.matches('[data-urut]')) { S.urut = e.target.value; segarkan(); } });
 addEventListener('hashchange', () => { S.q = ''; scrollTo(0, 0); render(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

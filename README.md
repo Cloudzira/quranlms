@@ -22,3 +22,6 @@ Guru mengunggah ke Google Drive (akses "siapa saja dengan link"), lalu menempel 
 1. Cloudinary → Settings → Upload → Add upload preset → Signing mode **Unsigned** → simpan namanya.
 2. Settings → Security → aktifkan **PDF and ZIP files delivery** (jika tidak, PDF tidak bisa dibuka).
 3. Isi `cloud` dan `preset` di `js/config.js`. Batas 10 MB per berkas. Kosongkan jika tidak dipakai.
+
+## Administrasi guru
+Menu `#/adm` (`js/adm.js`). Guru mengunggah dan mengelola dokumennya sendiri; admin sekolah hanya melihat. Data: `v2/sekolah/<id>/admguru/<uidGuru>`. Wajib publish ulang `database.rules.json`.
