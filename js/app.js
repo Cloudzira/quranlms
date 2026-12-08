@@ -7,16 +7,27 @@ const { db, auth, ref, get, set, update, onValue, push, query, orderByChild, equ
 const $app = document.getElementById('app');
 const NAMA = { superadmin: 'Super Admin', admin: 'Admin Sekolah', guru: 'Guru' };
 const S = { ready: false, user: null, p: null, sid: '', sNama: '', pilih: '', ruang: {}, ruangOk: false, users: {}, indeks: {},
-  bahan: null, bahanKey: '', q: '', urut: 'baru', edit: false, pub: null, pubKey: '', subs: [], uUn: null, bahanUn: null, adm: null, f: { tahun: '', jenis: '', guru: '' } };
+  bahan: null, bahanKey: '', q: '', urut: 'lama', aktif: '', tk: '', tj: null, edit: false, pub: null, pubKey: '', subs: [], uUn: null, bahanUn: null, adm: null, f: { tahun: '', jenis: '', guru: '' } };
 
 document.documentElement.dataset.theme = localStorage.getItem('qlms_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
-const meta = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', document.documentElement.dataset.theme === 'dark' ? '#08151a' : '#13855c');
+const meta = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', document.documentElement.dataset.theme === 'dark' ? '#0a1222' : '#1e3a8a');
 meta();
 
 // ===== Routing & data =====
-const route = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); return p[0] === 'r' ? { v: 'pub', s: p[1], r: p[2] } : p[0] === 'ruang' ? { v: 'ruang', r: p[1] } : p[0] === 'adm' ? { v: 'adm' } : { v: 'home' }; };
-const shareLink = (s, r) => `${location.origin}${location.pathname}#/r/${s}/${r}`;
+const route = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); return p[0] === 'k' ? { v: 'pub', k: p.slice(1).join('_') } : p[0] === 'r' ? { v: 'pub', s: p[1], r: p[2] } : p[0] === 'ruang' ? { v: 'ruang', r: p[1] } : p[0] === 'adm' ? { v: 'adm' } : { v: 'home' }; };
+const shareLink = (s, r) => { const k = S.ruang[r]?.slug; return `${location.origin}${location.pathname}#/${k ? 'k/' + k.split('_').join('/') : `r/${s}/${r}`}`; };
+const slug = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f']/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '') || 'kelas';
+// Alamat: nama-sekolah/nama-guru/nama-ruang (diberi -2, -3 bila sudah dipakai)
+async function buatTautan(rid) {
+  const r = S.ruang[rid], dasar = [r.sekolahNama || S.sNama, r.guruNama, r.nama].map(slug).join('_');
+  for (let n = 1; n <= 20; n++) {
+    const k = n > 1 ? `${dasar}-${n}` : dasar, ada = (await get(ref(db, `v2/tautan/${k}`))).val();
+    if (ada && (ada.s !== S.sid || ada.r !== rid)) continue;
+    return update(ref(db), { [`v2/tautan/${k}`]: { s: S.sid, r: rid }, [`v2/sekolah/${S.sid}/ruang/${rid}/slug`]: k });
+  }
+  throw new Error('Nama tautan sudah penuh. Ubah nama ruang.');
+}
 const fail = e => toast(pesan(e), true);
 
 function watch(q, fn) { S.subs.push(onValue(q, s => { fn(s.val()); render(); }, () => toast('Akses data ditolak. Pastikan sekolah masih aktif.', true))); }
@@ -30,7 +41,15 @@ function watchBahan(sid, rid) {
   S.bahanUn = onValue(ref(db, `v2/sekolah/${sid}/bahan/${rid}`), s => { S.bahan = s.val() || {}; render(); }, () => { S.bahan = {}; render(); });
 }
 function ensure() {
-  const r = route();
+  let r = route();
+  if (r.v === 'pub' && r.k) {
+    if (S.tk !== r.k) {
+      const k = S.tk = r.k; S.tj = null; S.pub = null; S.pubKey = '';
+      const selesai = v => { if (S.tk !== k) return; S.tj = v || {}; if (!v) S.pub = { err: 1 }; render(); };
+      get(ref(db, `v2/tautan/${k}`)).then(s => selesai(s.val())).catch(() => selesai(null));
+    }
+    r = { v: 'pub', s: S.tj?.s, r: S.tj?.r };
+  } else S.tk = '';
   if (r.v === 'ruang' && S.sid) watchBahan(S.sid, r.r);
   else if (r.v === 'pub' && r.s && r.r) {
     watchBahan(r.s, r.r);
@@ -113,10 +132,9 @@ function guruView() {
 
 function materiCard(id, m, edit) {
   const y = ytId(m.youtube), lam = Object.values(m.lampiran || {});
-  return h`<article class="card materi"><div class="mh"><div><h3>${m.judul}</h3><small>${tgl(m.dibuat)}</small></div>
+  return h`<article class="card materi">${y ? h`<div class="video"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${y}" title="${m.judul}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` : ''}<div class="mh"><div><h3>${m.judul}</h3><small>${tgl(m.dibuat)}</small></div>
 ${edit ? h`<div class="acts"><button class="btn ghost sm" data-act="editMateri" data-id="${id}">Ubah</button><button class="btn danger sm" data-act="hapusMateri" data-id="${id}">Hapus</button></div>` : ''}</div>
 ${m.arab ? h`<div class="arab" lang="ar" dir="rtl">${m.arab}</div>` : ''}
-${y ? h`<div class="video"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${y}" title="${m.judul}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` : ''}
 ${m.teks ? h`<div class="teks">${m.teks}</div>` : ''}
 ${lam.length ? h`<div class="files">${lam.map(l => {
     const u = safeUrl(l.url); if (!u) return ''; const t = tipeBerkas(l), pv = previewUrl(u);
@@ -127,7 +145,13 @@ const materiItems = () => {
   if (S.bahan === null) return h`<div class="card empty">Memuat materi…</div>`;
   const q = S.q.trim().toLowerCase(); let es = sorted(S.bahan); if (S.urut === 'lama') es.reverse();
   if (q) es = es.filter(([, m]) => `${m.judul} ${m.teks} ${m.arab}`.toLowerCase().includes(q));
-  if (es.length) return h`${es.map(([id, m]) => materiCard(id, m, S.edit))}`;
+  if (es.length) {
+    const urutan = sorted(S.bahan).reverse().map(([id]) => id);
+    let n = es.findIndex(([id]) => id === S.aktif); if (n < 0) n = 0;
+    const [aid, am] = es[n], geser = (i, t) => es[i] ? h`<button class="btn ghost" data-act="pilihMateri" data-id="${es[i][0]}">${t}</button>` : h`<span></span>`;
+    return h`<div class="lms"><div style="display:grid;gap:12px;min-width:0">${materiCard(aid, am, S.edit)}<div class="nav">${geser(n - 1, '← Sebelumnya')}${geser(n + 1, 'Berikutnya →')}</div></div>
+<aside class="side"><header>Daftar materi (${es.length})</header><ol>${es.map(([id, m]) => h`<li><button data-act="pilihMateri" data-id="${id}" aria-current="${id === aid}"><span class="no">${urutan.indexOf(id) + 1}</span><span><b>${m.judul}</b><small>${ytId(m.youtube) ? '▶ Video' : 'Bacaan'}</small></span></button></li>`)}</ol></aside></div>`;
+  }
   return Object.keys(S.bahan).length ? empty('Tidak ada hasil', 'Coba kata kunci lain.') : empty('Belum ada materi', S.edit ? 'Klik "+ Materi" untuk memposting materi pertama.' : 'Guru belum memposting materi.');
 };
 const materiList = edit => { S.edit = edit; return h`${Object.keys(S.bahan || {}).length > 1 ? h`<div class="tools"><input type="search" data-q placeholder="Cari materi…" value="${S.q}" aria-label="Cari materi"><select data-urut aria-label="Urutan materi"><option value="baru" ${S.urut === 'baru' ? 'selected' : ''}>Terbaru</option><option value="lama" ${S.urut === 'lama' ? 'selected' : ''}>Terlama</option></select></div>` : ''}<div id="mlist">${materiItems()}</div>`; };
@@ -142,7 +166,7 @@ function ruangView(rid) {
 ${can ? h`<div class="acts" style="margin-top:12px"><button class="btn ghost sm" style="color:inherit;border-color:#fff6" data-act="editRuang">Ubah ruang</button><button class="btn ghost sm" style="color:inherit;border-color:#fff6" data-act="hapusRuang">Hapus ruang</button></div>` : ''}</section>
 ${can ? h`<section class="card share"><div class="sec"><div><h2>Bagikan ke siswa &amp; orang tua</h2><small>Pemegang tautan dapat melihat materi tanpa akun. Tutup akses kapan saja.</small></div>
 <button class="btn ${r.dibagikan ? 'ghost' : ''}" data-act="toggleBagi">${r.dibagikan ? 'Tutup akses' : 'Aktifkan tautan'}</button></div>
-${r.dibagikan ? h`<div class="link"><input readonly value="${link}" aria-label="Tautan ruang"><button class="btn bl" data-act="salin" data-link="${link}">Salin</button>
+${r.dibagikan ? h`<div class="link"><input readonly value="${link}" aria-label="Tautan ruang">${r.slug ? '' : h`<button class="btn" data-act="namaiTautan">Pakai tautan bernama</button>`}<button class="btn bl" data-act="salin" data-link="${link}">Salin</button>
 <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Assalamu'alaikum, berikut ruang belajar "${r.nama}" (${r.guruNama}): ${link}`)}">WhatsApp</a>
 ${navigator.share ? h`<button class="btn ghost" data-act="bagikan" data-link="${link}" data-nama="${r.nama}">Bagikan…</button>` : ''}</div>` : ''}</section>` : ''}
 <section class="sec"><h2>Materi</h2>${can ? h`<button class="btn" data-act="tambahMateri">+ Materi</button>` : ''}</section>${materiList(can)}`);
@@ -220,7 +244,8 @@ ${bisaUnggah() ? h`<div class="acts" style="align-items:center"><label class="bt
       const d = { judul: f.judul.value.trim(), youtube: yt, arab: f.arab.value.trim(), teks: f.teks.value.trim(), lampiran, dibuat: m.dibuat || Date.now(), diubah: Date.now() };
       if (!d.teks && !yt && !d.arab && !lampiran.length) throw new Error('Isi minimal satu: teks, video, ayat, atau berkas.');
       const base = `v2/sekolah/${S.sid}/bahan/${rid}`;
-      await set(ref(db, `${base}/${id || push(ref(db, base)).key}`), d); toast('Materi tersimpan.');
+      const kunci = id || push(ref(db, base)).key; S.aktif = kunci;
+      await set(ref(db, `${base}/${kunci}`), d); toast('Materi tersimpan.');
     } });
 }
 
@@ -250,9 +275,11 @@ const A = {
   editRuang() { roomDialog(route().r); },
   hapusRuang() {
     if (!confirm('Hapus ruang beserta seluruh materinya?')) return; const rid = route().r;
-    update(ref(db), { [`v2/sekolah/${S.sid}/ruang/${rid}`]: null, [`v2/sekolah/${S.sid}/bahan/${rid}`]: null }).then(() => { location.hash = '#/'; toast('Ruang dihapus.'); }).catch(fail);
+    update(ref(db), { [`v2/sekolah/${S.sid}/ruang/${rid}`]: null, [`v2/sekolah/${S.sid}/bahan/${rid}`]: null, ...(S.ruang[rid].slug && { [`v2/tautan/${S.ruang[rid].slug}`]: null }) }).then(() => { location.hash = '#/'; toast('Ruang dihapus.'); }).catch(fail);
   },
-  toggleBagi() { const rid = route().r; update(ref(db, `v2/sekolah/${S.sid}/ruang/${rid}`), { dibagikan: !S.ruang[rid].dibagikan }).catch(fail); },
+  toggleBagi() { const rid = route().r, buka = !S.ruang[rid].dibagikan; update(ref(db, `v2/sekolah/${S.sid}/ruang/${rid}`), { dibagikan: buka }).then(() => buka && !S.ruang[rid].slug && buatTautan(rid)).catch(fail); },
+  namaiTautan() { buatTautan(route().r).then(() => toast('Tautan bernama siap dibagikan.')).catch(fail); },
+  pilihMateri(el) { S.aktif = el.dataset.id; segarkan(); document.getElementById('mlist')?.scrollIntoView(); },
   salin(el) { navigator.clipboard.writeText(el.dataset.link).then(() => toast('Tautan disalin.')).catch(() => { $app.querySelector('.link input')?.select(); toast('Tekan Ctrl+C untuk menyalin.'); }); },
   bagikan(el) { navigator.share({ title: el.dataset.nama, text: `Ruang belajar ${el.dataset.nama}`, url: el.dataset.link }).catch(() => {}); },
   tambahMateri() { materiDialog(); },
@@ -271,5 +298,5 @@ const segarkan = () => { const l = document.getElementById('mlist'); if (l) l.in
 $app.addEventListener('input', e => { if (e.target.matches('[data-q]')) { S.q = e.target.value; segarkan(); } });
 $app.addEventListener('change', e => { if (e.target.matches('[data-f]')) { S.f[e.target.dataset.f] = e.target.value; render(); } });
 $app.addEventListener('change', e => { if (e.target.matches('[data-urut]')) { S.urut = e.target.value; segarkan(); } });
-addEventListener('hashchange', () => { S.q = ''; scrollTo(0, 0); render(); });
+addEventListener('hashchange', () => { S.q = ''; S.aktif = ''; scrollTo(0, 0); render(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

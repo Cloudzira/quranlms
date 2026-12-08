@@ -11,8 +11,8 @@ export const tgl = t => t ? new Date(t).toLocaleDateString('id-ID', { day: 'nume
 export function previewUrl(u) {
   let m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/); if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
   m = u.match(/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([\w-]+)/); if (m) return `https://docs.google.com/${m[1]}/d/${m[2]}/preview`;
-  if (/\.(docx?|pptx?|xlsx?)([?#]|$)/i.test(u)) return 'https://docs.google.com/viewer?embedded=true&url=' + encodeURIComponent(u);
-  return /\.pdf([?#]|$)/i.test(u) ? u : '';
+  if (/\.(pdf|docx?|pptx?|xlsx?)([?#]|$)/i.test(u)) return 'https://docs.google.com/viewer?embedded=true&url=' + encodeURIComponent(u);
+  return '';
 }
 export function tipeBerkas(l) {
   const s = `${l.nama || ''} ${l.url || ''}`.toLowerCase();
