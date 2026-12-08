@@ -1,16 +1,10 @@
 {
-  "name": "QuranLMS \u2014 Tahsin & Tahfizh",
-  "short_name": "QuranLMS",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#f6f8f6",
-  "theme_color": "#176f57",
+  "id": "./", "name": "QuranLMS — Ruang Belajar Al-Qur'an", "short_name": "QuranLMS", "lang": "id",
+  "description": "Materi video, teks, dan berkas dari guru Al-Qur'an.",
+  "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait-primary",
+  "background_color": "#f4f8f6", "theme_color": "#176f57",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
   ]
 }

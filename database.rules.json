@@ -1,6 +1,10 @@
 {
   "rules": {
     "v2": {
+      "indeks": {
+        ".read": "auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'superadmin'",
+        ".write": "auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'superadmin'"
+      },
       "users": {
         ".indexOn": [
           "sekolahId"
@@ -8,47 +12,29 @@
         ".read": "(auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'superadmin') || (auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'admin' && root.child('v2/sekolah/'+root.child('v2/users/'+auth.uid).child('sekolahId').val()+'/info/aktif').val() === true && query.orderByChild === 'sekolahId' && query.equalTo === root.child('v2/users/'+auth.uid).child('sekolahId').val())",
         "$u": {
           ".read": "auth != null && auth.uid === $u",
-          ".write": "(auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'superadmin') || (auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'admin' && root.child('v2/sekolah/'+root.child('v2/users/'+auth.uid).child('sekolahId').val()+'/info/aktif').val() === true && data.child('role').val() !== 'superadmin' && (!data.exists() || data.child('sekolahId').val() === root.child('v2/users/'+auth.uid).child('sekolahId').val()) && (!newData.exists() || (newData.child('sekolahId').val() === root.child('v2/users/'+auth.uid).child('sekolahId').val() && newData.child('role').val() !== 'superadmin')))"
+          ".write": "(auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'superadmin') || (auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'admin' && root.child('v2/sekolah/'+root.child('v2/users/'+auth.uid).child('sekolahId').val()+'/info/aktif').val() === true && (!data.exists() || (data.child('sekolahId').val() === root.child('v2/users/'+auth.uid).child('sekolahId').val() && data.child('role').val() === 'guru')) && (!newData.exists() || (newData.child('sekolahId').val() === root.child('v2/users/'+auth.uid).child('sekolahId').val() && newData.child('role').val() === 'guru')))"
         }
       },
       "sekolah": {
-        ".read": "auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'superadmin'",
         ".write": "auth != null && root.child('v2/users/'+auth.uid).child('role').val() === 'superadmin'",
         "$s": {
           "info": {
-            ".read": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s"
+            ".read": "auth != null && (root.child('v2/users/'+auth.uid).child('role').val() === 'superadmin' || root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s)"
           },
-          "materi": {
+          "ruang": {
             ".read": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true",
-            ".write": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && (root.child('v2/users/'+auth.uid).child('role').val() === 'admin' || root.child('v2/users/'+auth.uid).child('role').val() === 'guru')"
-          },
-          "ujian": {
-            ".read": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true",
-            ".write": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && (root.child('v2/users/'+auth.uid).child('role').val() === 'admin' || root.child('v2/users/'+auth.uid).child('role').val() === 'guru')"
-          },
-          "tanya": {
-            ".read": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true",
-            ".write": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && (root.child('v2/users/'+auth.uid).child('role').val() === 'admin' || root.child('v2/users/'+auth.uid).child('role').val() === 'guru')",
-            "$m": {
-              "$q": {
-                ".write": "!data.exists() && auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'siswa'"
-              }
+            "$r": {
+              ".read": "root.child('v2/sekolah/'+$s+'/ruang/'+$r+'/dibagikan').val() === true && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true || (auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true)",
+              ".write": "(auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'admin') || (auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'guru' && (data.exists() ? data.child('guruUid').val() === auth.uid : newData.child('guruUid').val() === auth.uid))",
+              ".validate": "!newData.exists() || (newData.hasChildren(['nama','guruUid','guruNama']) && newData.child('nama').isString() && newData.child('nama').val().length <= 80)"
             }
           },
-          "anggota": {
-            ".read": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && (root.child('v2/users/'+auth.uid).child('role').val() === 'admin' || root.child('v2/users/'+auth.uid).child('role').val() === 'guru')",
-            ".write": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && (root.child('v2/users/'+auth.uid).child('role').val() === 'admin' || root.child('v2/users/'+auth.uid).child('role').val() === 'guru')",
-            "$a": {
-              ".read": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('anggotaId').val() === $a"
-            }
-          },
-          "nilai": {
-            ".read": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && (root.child('v2/users/'+auth.uid).child('role').val() === 'admin' || root.child('v2/users/'+auth.uid).child('role').val() === 'guru')",
-            ".write": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && (root.child('v2/users/'+auth.uid).child('role').val() === 'admin' || root.child('v2/users/'+auth.uid).child('role').val() === 'guru')",
-            "$a": {
-              ".read": "auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('anggotaId').val() === $a",
-              "$n": {
-                ".write": "!data.exists() && auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'siswa' && root.child('v2/users/'+auth.uid).child('anggotaId').val() === $a"
+          "bahan": {
+            "$r": {
+              ".read": "root.child('v2/sekolah/'+$s+'/ruang/'+$r+'/dibagikan').val() === true && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true || (auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true)",
+              ".write": "(auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'admin') || (auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'guru' && root.child('v2/sekolah/'+$s+'/ruang/'+$r+'/guruUid').val() === auth.uid)",
+              "$b": {
+                ".validate": "!newData.exists() || (newData.hasChildren(['judul','dibuat']) && newData.child('judul').isString() && newData.child('judul').val().length <= 200 && (!newData.child('teks').exists() || newData.child('teks').val().length <= 20000))"
               }
             }
           }
