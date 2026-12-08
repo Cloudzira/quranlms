@@ -10,6 +10,9 @@ const S = { ready: false, user: null, p: null, sid: '', sNama: '', pilih: '', ru
 
 document.documentElement.dataset.theme = localStorage.getItem('qlms_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
+const meta = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', document.documentElement.dataset.theme === 'dark' ? '#08151a' : '#13855c');
+meta();
+
 // ===== Routing & data =====
 const route = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); return p[0] === 'r' ? { v: 'pub', s: p[1], r: p[2] } : p[0] === 'ruang' ? { v: 'ruang', r: p[1] } : { v: 'home' }; };
 const shareLink = (s, r) => `${location.origin}${location.pathname}#/r/${s}/${r}`;
@@ -130,7 +133,7 @@ function ruangView(rid) {
 ${can ? h`<div class="acts" style="margin-top:12px"><button class="btn ghost sm" style="color:inherit;border-color:#fff6" data-act="editRuang">Ubah ruang</button><button class="btn ghost sm" style="color:inherit;border-color:#fff6" data-act="hapusRuang">Hapus ruang</button></div>` : ''}</section>
 ${can ? h`<section class="card share"><div class="sec"><div><h2>Bagikan ke siswa &amp; orang tua</h2><small>Pemegang tautan dapat melihat materi tanpa akun. Tutup akses kapan saja.</small></div>
 <button class="btn ${r.dibagikan ? 'ghost' : ''}" data-act="toggleBagi">${r.dibagikan ? 'Tutup akses' : 'Aktifkan tautan'}</button></div>
-${r.dibagikan ? h`<div class="link"><input readonly value="${link}" aria-label="Tautan ruang"><button class="btn" data-act="salin" data-link="${link}">Salin</button>
+${r.dibagikan ? h`<div class="link"><input readonly value="${link}" aria-label="Tautan ruang"><button class="btn bl" data-act="salin" data-link="${link}">Salin</button>
 <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Assalamu'alaikum, berikut ruang belajar "${r.nama}" (${r.guruNama}): ${link}`)}">WhatsApp</a>
 ${navigator.share ? h`<button class="btn ghost" data-act="bagikan" data-link="${link}" data-nama="${r.nama}">Bagikan…</button>` : ''}</div>` : ''}</section>` : ''}
 <section class="sec"><h2>Materi</h2>${can ? h`<button class="btn" data-act="tambahMateri">+ Materi</button>` : ''}</section>${materiList(can)}`);
@@ -213,7 +216,7 @@ ${bisaUnggah() ? h`<div class="acts" style="align-items:center"><label class="bt
 
 // ===== Aksi =====
 const A = {
-  tema() { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('qlms_theme', t); },
+  tema() { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('qlms_theme', t); meta(); },
   keluar() { F.signOut(auth).then(() => { location.hash = '#/'; }); },
   reset() { const e = prompt('Masukkan email akun Anda:'); if (e) F.sendPasswordResetEmail(auth, e.trim()).then(() => toast('Jika email terdaftar, tautan reset dikirim.')).catch(fail); },
   tambahSekolah() {
