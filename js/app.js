@@ -2,13 +2,13 @@ import * as F from './firebase.js';
 import { bisaUnggah, unggah } from './upload.js';
 import { h, raw, str, esc, toast, dialog, safeUrl, ytId, tgl, previewUrl, tipeBerkas, pesan } from './ui.js';
 import { admView, admAksi } from './adm.js';
-import { capaianSiswa, capaianGuru, cekCapaian, aturCapaian } from './capaian.js';
+import { capaianSiswa, capaianGuru, cekCapaian, capaianAksi, pantau } from './capaian.js';
 const { db, auth, ref, get, set, update, onValue, push, query, orderByChild, equalTo } = F;
 
 const $app = document.getElementById('app');
 const NAMA = { superadmin: 'Super Admin', admin: 'Admin Sekolah', guru: 'Guru' };
 const S = { ready: false, user: null, p: null, sid: '', sNama: '', pilih: '', ruang: {}, ruangOk: false, users: {}, indeks: {},
-  bahan: null, bahanKey: '', q: '', urut: 'lama', cap: null, aktif: '', tk: '', tj: null, edit: false, pub: null, pubKey: '', subs: [], uUn: null, bahanUn: null, adm: null, f: { tahun: '', jenis: '', guru: '' } };
+  bahan: null, bahanKey: '', q: '', urut: 'lama', cap: null, siswa: null, aktif: '', tk: '', tj: null, edit: false, pub: null, pubKey: '', subs: [], uUn: null, bahanUn: null, adm: null, f: { tahun: '', jenis: '', guru: '' } };
 
 document.documentElement.dataset.theme = localStorage.getItem('qlms_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
@@ -51,13 +51,14 @@ function ensure() {
     }
     r = { v: 'pub', s: S.tj?.s, r: S.tj?.r };
   } else S.tk = '';
+  pantau(S, r.v === 'ruang' && S.sid ? r.r : '', render);
   if (r.v === 'ruang' && S.sid) watchBahan(S.sid, r.r);
   else if (r.v === 'pub' && r.s && r.r) {
     watchBahan(r.s, r.r);
     const k = r.s + r.r;
     if (S.pubKey !== k) {
       S.pubKey = k; S.pub = null;
-      get(ref(db, `v2/sekolah/${r.s}/ruang/${r.r}`)).then(s => { S.pub = s.val() ? { r: s.val() } : { err: 1 }; render(); }).catch(() => { S.pub = { err: 1 }; render(); });
+      get(ref(db, `v2/sekolah/${r.s}/ruang/${r.r}`)).then(s => { S.pub = s.val() ? { r: s.val(), s: r.s, id: r.r } : { err: 1 }; render(); }).catch(() => { S.pub = { err: 1 }; render(); });
     }
   } else if (S.bahanKey) { S.bahanUn?.(); S.bahanKey = ''; S.bahan = null; }
 }
@@ -173,7 +174,7 @@ ${can ? h`<section class="card share"><div class="sec"><div><h2>Bagikan ke siswa
 ${r.dibagikan ? h`<div class="link"><input readonly value="${link}" aria-label="Tautan ruang">${r.slug ? '' : h`<button class="btn" data-act="namaiTautan">Pakai tautan bernama</button>`}<button class="btn bl" data-act="salin" data-link="${link}">Salin</button>
 <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Assalamu'alaikum, berikut ruang belajar "${r.nama}" (${r.guruNama}): ${link}`)}">WhatsApp</a>
 ${navigator.share ? h`<button class="btn ghost" data-act="bagikan" data-link="${link}" data-nama="${r.nama}">Bagikan…</button>` : ''}</div>` : ''}</section>` : ''}
-${can ? capaianGuru(r) : ''}
+${can ? capaianGuru(S) : ''}
 <section class="sec"><h2>Materi</h2>${can ? h`<button class="btn" data-act="tambahMateri">+ Materi</button>` : ''}</section>${materiList(can)}`);
 }
 
@@ -256,7 +257,7 @@ ${bisaUnggah() ? h`<div class="acts" style="align-items:center"><label class="bt
 
 // ===== Aksi =====
 const A = {
-  aturCapaian() { aturCapaian(S, route().r); },
+  ...capaianAksi(S, () => route().r),
   ...admAksi(S),
   tema() { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('qlms_theme', t); meta(); },
   keluar() { F.signOut(auth).then(() => { location.hash = '#/'; }); },
@@ -281,7 +282,7 @@ const A = {
   editRuang() { roomDialog(route().r); },
   hapusRuang() {
     if (!confirm('Hapus ruang beserta seluruh materinya?')) return; const rid = route().r;
-    update(ref(db), { [`v2/sekolah/${S.sid}/ruang/${rid}`]: null, [`v2/sekolah/${S.sid}/bahan/${rid}`]: null, ...(S.ruang[rid].slug && { [`v2/tautan/${S.ruang[rid].slug}`]: null }) }).then(() => { location.hash = '#/'; toast('Ruang dihapus.'); }).catch(fail);
+    update(ref(db), { [`v2/sekolah/${S.sid}/ruang/${rid}`]: null, [`v2/sekolah/${S.sid}/bahan/${rid}`]: null, [`v2/sekolah/${S.sid}/capaian/${rid}`]: null, [`v2/sekolah/${S.sid}/lihat/${rid}`]: null, ...(S.ruang[rid].slug && { [`v2/tautan/${S.ruang[rid].slug}`]: null }) }).then(() => { location.hash = '#/'; toast('Ruang dihapus.'); }).catch(fail);
   },
   toggleBagi() { const rid = route().r, buka = !S.ruang[rid].dibagikan; update(ref(db, `v2/sekolah/${S.sid}/ruang/${rid}`), { dibagikan: buka }).then(() => buka && !S.ruang[rid].slug && buatTautan(rid)).catch(fail); },
   namaiTautan() { buatTautan(route().r).then(() => toast('Tautan bernama siap dibagikan.')).catch(fail); },
@@ -296,7 +297,7 @@ const A = {
 $app.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) A[el.dataset.act]?.(el, e); });
 $app.addEventListener('submit', async e => {
   const c = e.target.closest('[data-form=capaian]');
-  if (c) { e.preventDefault(); if (await cekCapaian(S, S.pub.r, c)) render(); return; }
+  if (c) { e.preventDefault(); if (await cekCapaian(S, c)) render(); return; }
   const f = e.target.closest('[data-form=login]'); if (!f) return; e.preventDefault();
   const b = f.querySelector('button'); b.disabled = true;
   try { await F.signInWithEmailAndPassword(auth, f.email.value.trim(), f.pass.value); }

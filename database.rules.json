@@ -47,6 +47,20 @@
                 ".validate": "newData.hasChildren(['jenis','judul','url','dibuat']) && newData.child('judul').isString() && newData.child('judul').val().length <= 200 && newData.child('url').isString() && newData.child('url').val().beginsWith('http')"
               }
             }
+          },
+          "capaian": {
+            "$r": {
+              ".read": "(auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'admin') || (auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'guru' && root.child('v2/sekolah/'+$s+'/ruang/'+$r+'/guruUid').val() === auth.uid)",
+              ".write": "(auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'admin') || (auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'guru' && root.child('v2/sekolah/'+$s+'/ruang/'+$r+'/guruUid').val() === auth.uid)"
+            }
+          },
+          "lihat": {
+            "$r": {
+              ".write": "(auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'admin') || (auth != null && root.child('v2/users/'+auth.uid).child('sekolahId').val() === $s && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true && root.child('v2/users/'+auth.uid).child('role').val() === 'guru' && root.child('v2/sekolah/'+$s+'/ruang/'+$r+'/guruUid').val() === auth.uid)",
+              "$k": {
+                ".read": "root.child('v2/sekolah/'+$s+'/ruang/'+$r+'/dibagikan').val() === true && root.child('v2/sekolah/'+$s+'/info/aktif').val() === true"
+              }
+            }
           }
         }
       },
