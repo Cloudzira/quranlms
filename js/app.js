@@ -2,12 +2,13 @@ import * as F from './firebase.js';
 import { bisaUnggah, unggah } from './upload.js';
 import { h, raw, str, esc, toast, dialog, safeUrl, ytId, tgl, previewUrl, tipeBerkas, pesan } from './ui.js';
 import { admView, admAksi } from './adm.js';
+import { capaianSiswa, capaianGuru, cekCapaian, aturCapaian } from './capaian.js';
 const { db, auth, ref, get, set, update, onValue, push, query, orderByChild, equalTo } = F;
 
 const $app = document.getElementById('app');
 const NAMA = { superadmin: 'Super Admin', admin: 'Admin Sekolah', guru: 'Guru' };
 const S = { ready: false, user: null, p: null, sid: '', sNama: '', pilih: '', ruang: {}, ruangOk: false, users: {}, indeks: {},
-  bahan: null, bahanKey: '', q: '', urut: 'lama', aktif: '', tk: '', tj: null, edit: false, pub: null, pubKey: '', subs: [], uUn: null, bahanUn: null, adm: null, f: { tahun: '', jenis: '', guru: '' } };
+  bahan: null, bahanKey: '', q: '', urut: 'lama', cap: null, aktif: '', tk: '', tj: null, edit: false, pub: null, pubKey: '', subs: [], uUn: null, bahanUn: null, adm: null, f: { tahun: '', jenis: '', guru: '' } };
 
 document.documentElement.dataset.theme = localStorage.getItem('qlms_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
@@ -60,6 +61,9 @@ function ensure() {
     }
   } else if (S.bahanKey) { S.bahanUn?.(); S.bahanKey = ''; S.bahan = null; }
 }
+
+// Jangan diam di logo bila server tidak menjawab
+setTimeout(() => { if (!S.ready) $app.innerHTML = '<div class="splash"><p>Belum tersambung ke server. Periksa internet, lalu muat ulang halaman.</p></div>'; }, 15000);
 
 F.onAuthStateChanged(auth, async u => {
   S.subs.forEach(f => f()); S.subs = []; S.uUn?.(); S.uUn = null;
@@ -169,6 +173,7 @@ ${can ? h`<section class="card share"><div class="sec"><div><h2>Bagikan ke siswa
 ${r.dibagikan ? h`<div class="link"><input readonly value="${link}" aria-label="Tautan ruang">${r.slug ? '' : h`<button class="btn" data-act="namaiTautan">Pakai tautan bernama</button>`}<button class="btn bl" data-act="salin" data-link="${link}">Salin</button>
 <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Assalamu'alaikum, berikut ruang belajar "${r.nama}" (${r.guruNama}): ${link}`)}">WhatsApp</a>
 ${navigator.share ? h`<button class="btn ghost" data-act="bagikan" data-link="${link}" data-nama="${r.nama}">Bagikan…</button>` : ''}</div>` : ''}</section>` : ''}
+${can ? capaianGuru(r) : ''}
 <section class="sec"><h2>Materi</h2>${can ? h`<button class="btn" data-act="tambahMateri">+ Materi</button>` : ''}</section>${materiList(can)}`);
 }
 
@@ -177,7 +182,7 @@ function pubView() {
   const ru = S.pub.r;
   if (S.pub.err || !ru.dibagikan) return shell(empty('Ruang tidak tersedia', 'Tautan salah atau akses sudah ditutup oleh guru. Hubungi guru Anda untuk tautan terbaru.'), 'Ruang belajar Al-Qur\'an');
   document.title = `${ru.nama} — QuranLMS`;
-  return shell(h`<section class="card hero"><small>${ru.sekolahNama} • Guru: ${ru.guruNama}</small><h1>${ru.nama}</h1><p class="mu">${ru.deskripsi}</p></section>${materiList(false)}`, ru.sekolahNama);
+  return shell(h`<section class="card hero"><small>${ru.sekolahNama} • Guru: ${ru.guruNama}</small><h1>${ru.nama}</h1><p class="mu">${ru.deskripsi}</p></section>${capaianSiswa(S, ru)}${materiList(false)}`, ru.sekolahNama);
 }
 
 function render() {
@@ -251,6 +256,7 @@ ${bisaUnggah() ? h`<div class="acts" style="align-items:center"><label class="bt
 
 // ===== Aksi =====
 const A = {
+  aturCapaian() { aturCapaian(S, route().r); },
   ...admAksi(S),
   tema() { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('qlms_theme', t); meta(); },
   keluar() { F.signOut(auth).then(() => { location.hash = '#/'; }); },
@@ -289,6 +295,8 @@ const A = {
 };
 $app.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) A[el.dataset.act]?.(el, e); });
 $app.addEventListener('submit', async e => {
+  const c = e.target.closest('[data-form=capaian]');
+  if (c) { e.preventDefault(); if (await cekCapaian(S, S.pub.r, c)) render(); return; }
   const f = e.target.closest('[data-form=login]'); if (!f) return; e.preventDefault();
   const b = f.querySelector('button'); b.disabled = true;
   try { await F.signInWithEmailAndPassword(auth, f.email.value.trim(), f.pass.value); }
@@ -298,5 +306,5 @@ const segarkan = () => { const l = document.getElementById('mlist'); if (l) l.in
 $app.addEventListener('input', e => { if (e.target.matches('[data-q]')) { S.q = e.target.value; segarkan(); } });
 $app.addEventListener('change', e => { if (e.target.matches('[data-f]')) { S.f[e.target.dataset.f] = e.target.value; render(); } });
 $app.addEventListener('change', e => { if (e.target.matches('[data-urut]')) { S.urut = e.target.value; segarkan(); } });
-addEventListener('hashchange', () => { S.q = ''; S.aktif = ''; scrollTo(0, 0); render(); });
+addEventListener('hashchange', () => { S.q = ''; S.aktif = ''; S.cap = null; scrollTo(0, 0); render(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
